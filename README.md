@@ -89,13 +89,14 @@ milliseconds.
 
 ## Shaders
 
-The dithered numeral and the sand are fragment shaders in `shaders/`. The
+The dithered numeral (`Dither.frag`), the sand (`Sand.frag`) and the
+workspaces' dotted underline (`Dots.frag`) are fragment shaders in `shaders/`. The
 `.qsb` files are compiled from the `.frag` sources with Qt's `qsb`; after
 editing one, rebuild it and restart the shell (hot reload does not pick up a
 changed `.qsb` reliably):
 
 ```sh
-qsb --glsl 150 --msl 12 -o shaders/Sand.frag.qsb shaders/Sand.frag
+for s in Dither Sand Dots; do qsb --glsl 150 --msl 12 -o shaders/$s.frag.qsb shaders/$s.frag; done
 launchctl kickstart -k gui/$(id -u)/com.user.quickshell-desk
 ```
 

@@ -4,6 +4,9 @@ import Quickshell
 
 // Desktop widgets, ported from ~/Library/Application Support/Übersicht/widgets.
 ShellRoot {
+    // Size of the numbers in the stacks: the workspaces and the current time.
+    readonly property int numberSize: 15
+
     // One of everything inside per display: a Variants over the screens makes
     // a copy for each, and each stack goes on its display.
     Variants {
@@ -27,6 +30,7 @@ ShellRoot {
                 // This display's workspaces, the one showing underlined.
                 Workspaces {
                     screen: left.screen
+                    fontSize: numberSize
                 }
             }
 
@@ -42,6 +46,7 @@ ShellRoot {
                 DateTime {
                     // Delhi, from Sydney during daylight saving; [-4, -30] the rest of the year.
                     offset: [-5, -30]
+                    timeSize: numberSize
                 }
 
                 Battery {

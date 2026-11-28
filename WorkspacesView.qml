@@ -19,9 +19,12 @@ Item {
     property string fontFamily: "Baskerville"
     property int fontSize: 16
     property real spacing: 12
-    // Thickness of the underline, and its gap below the numbers' baseline.
-    property real underline: 1.5
+    // The underline is dithered: rows of square dots in a checkerboard. Its
+    // dot size, how many rows, and its gap below the numbers' baseline.
+    property real underlineDot: 1
+    property int underlineRows: 2
     property real underlineGap: 3
+    readonly property real underline: underlineDot * underlineRows
 
     // Extra room around each number that still counts as clicking it.
     property real hitPad: 6
@@ -138,15 +141,21 @@ Item {
         }
     }
 
-    Rectangle {
+    Item {
         id: mark
         visible: view.selectedItem !== null
         x: view.selectedItem ? view.selectedItem.x : 0
         y: view.selectedItem ? view.selectedItem.y + view.selectedItem.numberBaseline + view.underlineGap : 0
         width: view.selectedItem ? view.selectedItem.numberWidth : 0
         height: view.underline
-        radius: height / 2
-        color: view.underlineColor
+
+        ShaderEffect {
+            anchors.fill: parent
+            property size size: Qt.size(width, height)
+            property color color: view.underlineColor
+            property real dot: view.underlineDot
+            fragmentShader: Qt.resolvedUrl("shaders/Dots.frag.qsb")
+        }
 
         Behavior on x {
             NumberAnimation {

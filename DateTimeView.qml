@@ -26,6 +26,8 @@ Row {
     // Baskerville has a SemiBold, which CommitMono (installed only as Regular
     // and Bold) did not.
     property int secondaryTimeWeight: Font.DemiBold
+    // Size of the local time (the second zone's is 12).
+    property int timeSize: 18
 
     readonly property var local: fields(now, [0, 0])
     readonly property var other: fields(now, offset)
@@ -145,6 +147,7 @@ Row {
             anchors.verticalCenter: parent.verticalCenter
             hours: view.local.hours
             mins: view.local.mins
+            size: view.timeSize
         }
     }
 }

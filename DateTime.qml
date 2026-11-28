@@ -8,6 +8,8 @@ Item {
 
     // The second zone, as [hours, minutes] from local time (see DateTimeView).
     property var offset: [-5, -30]
+    // Size of the local time.
+    property alias timeSize: view.timeSize
 
     implicitWidth: view.implicitWidth
     implicitHeight: 28
