@@ -63,26 +63,37 @@ Item {
         color: badge.fill
     }
 
-    Shape {
-        visible: badge.path !== ""
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: badge.iconOffset
-        width: 24
-        height: 24
-        scale: badge.iconScale
-        // Curves straight from the path on the GPU: sharp at any scale.
-        preferredRendererType: Shape.CurveRenderer
+    // Whether the badge is showing. The icon is built afresh each time it
+    // does: its window is hidden between modes, and the port drops its
+    // graphics then; a Shape kept through that came back blank.
+    property bool live: true
 
-        ShapePath {
-            strokeColor: badge.filled ? "transparent" : badge.iconColor
-            strokeWidth: badge.filled ? 0 : 2
-            fillColor: badge.filled ? badge.raycastColor : "transparent"
-            capStyle: ShapePath.RoundCap
-            joinStyle: ShapePath.RoundJoin
-
-            PathSvg {
-                path: badge.path
+    Loader {
+        anchors.fill: parent
+        active: badge.live
+        sourceComponent: Component {
+            Shape {
+                visible: badge.path !== ""
+                anchors.centerIn: parent
+                anchors.verticalCenterOffset: badge.iconOffset
+                width: 24
+                height: 24
+                scale: badge.iconScale
+                // Curves straight from the path on the GPU: sharp at any scale.
+                preferredRendererType: Shape.CurveRenderer
+    
+                ShapePath {
+                    strokeColor: badge.filled ? "transparent" : badge.iconColor
+                    strokeWidth: badge.filled ? 0 : 2
+                    fillColor: badge.filled ? badge.raycastColor : "transparent"
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
+    
+                    PathSvg {
+                        path: badge.path
+                    }
             }
+        }
         }
     }
 }

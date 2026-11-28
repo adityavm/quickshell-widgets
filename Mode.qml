@@ -41,6 +41,7 @@ Scope {
                 // Keeps the last mode's icon while it fades out.
                 property string lastMode: ""
                 mode: root.mode || lastMode
+                live: tile.visible
                 opacity: root.mode !== "" ? 1 : 0
 
                 rim: Theme.palette.bg1
