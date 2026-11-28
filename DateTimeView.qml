@@ -19,12 +19,13 @@ Row {
     // `"system-ui"` in the CSS: WebKit takes it as the system font (SF), quotes
     // and all, so DankMono after it is never used.
     property string labelFont: Qt.application.font.family
-    property string timeFont: "CommitMono"
-    // The original was 500 for the labels and 400 for the time. CommitMono is
-    // only installed as Regular and Bold, so the time has nothing in between.
+    // The serif for the times.
+    property string numberFont: "Baskerville"
     property int labelWeight: Font.DemiBold
     property int timeWeight: Font.Normal
-    property int secondaryTimeWeight: Font.Bold
+    // Baskerville has a SemiBold, which CommitMono (installed only as Regular
+    // and Bold) did not.
+    property int secondaryTimeWeight: Font.DemiBold
 
     readonly property var local: fields(now, [0, 0])
     readonly property var other: fields(now, offset)
@@ -54,12 +55,14 @@ Row {
         color: view.weekend ? view.fg1 : view.muted
     }
 
+    // The times, the bright numbers, are set in the serif with lining figures
+    // (Baskerville's default old-style ones drop 3, 4, 5, 7 and 9 below the
+    // baseline); the muted offset and date stay in labelFont.
     component ClockPart: Text {
         renderType: Text.NativeRendering
-        font.family: view.timeFont
-        font.letterSpacing: -1
+        font.family: view.numberFont
         font.features: ({
-                cv07: 1
+                lnum: 1
             })
     }
 

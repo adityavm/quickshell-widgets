@@ -5,23 +5,47 @@ import Quickshell
 // Desktop widgets, ported from ~/Library/Application Support/Übersicht/widgets.
 ShellRoot {
     // One of everything inside per display: a Variants over the screens makes
-    // a copy for each, and DeskWidget puts each copy on its own display.
+    // a copy for each, and each stack goes on its display.
     Variants {
         model: Quickshell.screens
 
-        // Right to left: the first is rightmost. Hidden widgets take no space.
-        RightStack {
-            // Gap between widgets, in points.
-            spacing: 16
+        Scope {
+            id: display
+            required property var modelData
 
-            DateTime {
-                // Delhi, from Sydney during daylight saving; [-4, -30] the rest of the year.
-                offset: [-5, -30]
+            // Left to right: the first is leftmost. Hidden widgets take no space.
+            LeftStack {
+                id: left
+                modelData: display.modelData
+                // Points from the top and left edges.
+                top: 4
+                inset: 8
+                spacing: 16
+
+                // This display's workspaces, the one showing underlined.
+                Workspaces {
+                    screen: left.screen
+                }
             }
 
-            Battery {
-                // A widget can widen its own gaps, e.g.:
-                // Layout.leftMargin: 8
+            // Right to left: the first is rightmost. Hidden widgets take no space.
+            RightStack {
+                modelData: display.modelData
+                // Points from the top and right edges.
+                top: 2
+                inset: 6
+                // Gap between widgets, in points.
+                spacing: 16
+
+                DateTime {
+                    // Delhi, from Sydney during daylight saving; [-4, -30] the rest of the year.
+                    offset: [-5, -30]
+                }
+
+                Battery {
+                    // A widget can widen its own gaps, e.g.:
+                    // Layout.leftMargin: 8
+                }
             }
         }
     }

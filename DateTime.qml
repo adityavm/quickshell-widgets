@@ -23,6 +23,7 @@ Item {
         now: clock.date
         offset: root.offset
         muted: Theme.palette.muted
+        numberFont: Theme.serif
         fg1: Theme.palette.fg1
         fg2: Theme.palette.fg2
     }

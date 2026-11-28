@@ -8,13 +8,15 @@ out the same way: against the screen's full frame, at desktop level, click-throu
 
 | Widget | What it shows |
 |---|---|
+| `Workspaces` | The OmniWM workspaces on this display, as serif numbers: the one showing underlined in rose with brighter text, the rest muted |
 | `DateTime` | Local day, date and time, plus a second time zone's time |
 | `Battery` | A five-pip battery meter that glows while charging; hidden on a machine without a battery |
 | `WorkspaceCursor` | A small square beside the pointer naming the [OmniWM](https://github.com/OmniNull/OmniWM) workspace in focus, shown only in chosen [skhd](https://github.com/asmvik/skhd) modes |
 | `EmptyDesk` | On a workspace with no windows: its number, large and dithered, with a caption, over dunes of dots that scatter like sand under the pointer |
 
-`DateTime` and `Battery` sit in a `RightStack` along the top right: laid out
-right to left, closing up when a widget hides. Everything appears on every
+Widgets sit in stacks along the top: `Workspaces` in a `LeftStack` (laid out
+left to right), `DateTime` and `Battery` in a `RightStack` (right to left). A
+stack closes up when one of its widgets hides. Everything appears on every
 display.
 
 ## Requirements
@@ -25,8 +27,9 @@ display.
 - [OmniWM](https://github.com/OmniNull/OmniWM) with `omniwmctl` at
   `/opt/homebrew/bin/omniwmctl`, for `WorkspaceCursor` and `EmptyDesk`.
 - skhd writing its mode to `~/.skhd_mode`, for `WorkspaceCursor` (see below).
-- Fonts: CommitMono and DankMono Nerd Font (the clock and captions), and
-  Baskerville (the numeral, shipped with macOS). All can be changed.
+- Fonts: Baskerville (the numbers: workspaces, times, the empty desk's
+  numeral; shipped with macOS) and DankMono Nerd Font (the empty desk's
+  caption). The rest is the system font. All can be changed.
 
 ## Install
 
@@ -45,8 +48,12 @@ runs. To start it at login, see the LaunchAgent in quickshell-macos's README
 
 Everything is set in `shell.qml`:
 
-- `RightStack { spacing }` — the gap between widgets; a widget can widen its own
-  with `Layout.leftMargin` / `Layout.rightMargin`.
+- `LeftStack` / `RightStack { top; inset; spacing }` — distance from the top
+  and from the side edge, and the gap between widgets; a widget can widen its
+  own with `Layout.leftMargin` / `Layout.rightMargin`. Both are `TopStack`
+  with `side` set.
+- `Workspaces { fontSize; spacing; fontFamily }` — the numbers' size, gap and
+  font (the theme's serif by default).
 - `DateTime { offset }` — the second zone, as `[hours, minutes]` from local
   time, both with the same sign.
 - `WorkspaceCursor { offsetX; offsetY; hideAfter; modes }` — where the square

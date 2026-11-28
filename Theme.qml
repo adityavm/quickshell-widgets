@@ -14,6 +14,8 @@ Singleton {
     readonly property bool dark: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark
     property string name: "rosepine"
     readonly property var palette: (palettes[name] ?? palettes.rosepine)[dark ? "dark" : "light"]
+    // The serif the widgets share: the empty desk's numeral, workspace numbers.
+    property string serif: "Baskerville"
 
     readonly property var palettes: ({
             rosepine: {
@@ -33,7 +35,9 @@ Singleton {
                     red: "#eb6f92",
                     // Secondary text: dimmer than fg1 against the background.
                     // Rosé Pine Dawn's "muted".
-                    muted: "#9893a5"
+                    muted: "#9893a5",
+                    // Accent for what is selected: Rosé Pine Dawn's "rose".
+                    rose: "#d7827e"
                 },
                 dark: {
                     bg: "#232136",
@@ -51,7 +55,9 @@ Singleton {
                     red: "#b4637a",
                     // fg0 is brighter than fg1 here, so it cannot mute anything.
                     // Rosé Pine Moon's "muted".
-                    muted: "#6e6a86"
+                    muted: "#6e6a86",
+                    // Rosé Pine Moon's "rose".
+                    rose: "#ea9a97"
                 }
             },
             gruvbox: {
@@ -69,7 +75,9 @@ Singleton {
                     fg3: "#3c3836",
                     fg4: "#282828",
                     red: "#d3869b",
-                    muted: "#af9f97"
+                    muted: "#af9f97",
+                    // Gruvbox has no rose: its orange, as the warm accent.
+                    rose: "#af3a03"
                 },
                 dark: {
                     bg: "#1d1d1d",
@@ -85,7 +93,8 @@ Singleton {
                     fg3: "#f2e9e1",
                     fg4: "#fffaf3",
                     red: "#b16286",
-                    muted: "#a89984"
+                    muted: "#a89984",
+                    rose: "#fe8019"
                 }
             }
         })

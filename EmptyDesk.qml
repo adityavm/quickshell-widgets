@@ -16,7 +16,7 @@ Scope {
 
     // Ink height of the numeral, as a share of the screen's height.
     property real scale: 0.62
-    property string fontFamily: "Baskerville"
+    property string fontFamily: Theme.serif
     property real dot: 2
     property real fade: 0.3
     property real grain: 0.55

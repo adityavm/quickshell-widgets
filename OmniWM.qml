@@ -8,6 +8,7 @@ import Quickshell.Io
 //
 //   windows-changed   every window and its workspace -> windowCounts
 //   active-workspace  the focused workspace and its display -> focused, shown
+//   workspace-bar     every display's workspaces, in order -> workspaceLists
 //   display-changed   the displays: their frames and active workspaces
 //                     -> displays, shown (it does not fire on a workspace
 //                     switch; active-workspace does)
@@ -32,6 +33,8 @@ Singleton {
     property var windowCounts: ({})
     // Workspace id -> workspace, for every one mentioned so far.
     property var workspaces: ({})
+    // Display id -> its workspaces, by number, empty ones included.
+    property var workspaceLists: ({})
     // True once the window counts have arrived.
     property bool ready: false
 
@@ -46,6 +49,11 @@ Singleton {
     function workspaceOn(screen): var {
         const display = displayOf(screen);
         return display ? (shown[display.id] ?? null) : null;
+    }
+
+    function workspacesOn(screen): var {
+        const display = displayOf(screen);
+        return display ? (workspaceLists[display.id] ?? []) : [];
     }
 
     function windowsOn(workspace): int {
@@ -101,6 +109,25 @@ Singleton {
                     });
             }
             break;
+        case "workspace-bar":
+            {
+                // Each workspace as the others are kept: no windows, no titles.
+                const next = {};
+                for (const monitor of payload.monitors ?? []) {
+                    next[monitor.id] = (monitor.workspaces ?? []).map(w => ({
+                                id: w.id,
+                                number: w.number,
+                                displayName: w.displayName,
+                                rawName: w.rawName
+                            })).sort((a, b) => a.number - b.number);
+                }
+                // It fires for window changes too; rebind only if a list moved.
+                if (JSON.stringify(next) !== JSON.stringify(workspaceLists)) {
+                    workspaceLists = next;
+                    remember([].concat(...Object.values(next)));
+                }
+                break;
+            }
         case "display-changed":
             {
                 const next = {};
@@ -141,7 +168,7 @@ Singleton {
         id: watch
         // --reconnect rides out OmniWM restarting; each channel's first event
         // is its current state, so there is no separate query.
-        command: [root.omniwmctl, "subscribe", "windows-changed,active-workspace,display-changed", "--reconnect", "--format", "ndjson"]
+        command: [root.omniwmctl, "subscribe", "windows-changed,active-workspace,workspace-bar,display-changed", "--reconnect", "--format", "ndjson"]
 
         stdout: SplitParser {
             onRead: line => {
