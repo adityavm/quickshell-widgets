@@ -6,7 +6,7 @@ import Quickshell.Io
 // The apps that named mode switches to, read from ~/.skhdrc:
 //
 //   named < w : open /Applications/Safari.app ; skhd -k escape
-//   named < q : open -a "Rex Beta" ; skhd -k escape
+//   named < q : open -a "Rex" ; skhd -k escape
 //
 // Each live `named < <key> : open <app>` line is an entry {key, name, target}.
 // Commented-out lines, chords (`hyper - w`) and other commands are skipped.
@@ -16,7 +16,7 @@ Singleton {
     property var apps: []
 
     // How many windows an app has, by its name as OmniWM reports it. "Rex"
-    // belongs to "Rex Beta": a window's app name may be the start of the
+    // belongs to "Rex Beta", say: a window's app name may be the start of the
     // entry's.
     function windowsOf(app, counts): int {
         const name = app.name.toLowerCase();
