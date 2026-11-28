@@ -18,6 +18,14 @@ Scope {
     // Whether dots in flight cross over the windows (seg6's way) or stay behind them.
     property bool flyAbove: false
     // The dots' colour: the theme's love (red) in any skhd mode but the default.
+    // 1 in any mode but the default, where the ring glows. Eased between the two.
+    readonly property bool moded: SkhdMode.name !== "" && SkhdMode.name !== "default"
+    property real glow: moded ? 1 : 0
+    Behavior on glow {
+        NumberAnimation {
+            duration: 300
+        }
+    }
     readonly property color ink: SkhdMode.name !== "" && SkhdMode.name !== "default" ? Theme.palette.red : Theme.palette.fg
 
     Variants {
@@ -50,6 +58,7 @@ Scope {
                     property real nowGain: FocusState.nowGain
                     property real wasGain: FocusState.wasGain
                     property real corner: root.corner
+                    property real glow: root.glow
                     property size size: Qt.size(width, height)
                     property vector4d now: display.here(FocusState.now)
                     property vector4d was: display.here(FocusState.was)

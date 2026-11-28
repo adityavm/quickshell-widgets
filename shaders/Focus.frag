@@ -10,6 +10,7 @@ layout(std140, binding = 0) uniform buf {
     float nowGain;
     float wasGain;
     float corner;
+    float glow;
     vec2 size;
     vec4 now;
     vec4 was;
@@ -33,20 +34,26 @@ float along(vec2 q, vec2 extent) {
 }
 
 // A band of light around a rect that flows along its edge and thins out away from it.
-float shimmer(vec2 c, vec4 rect) {
-    if (rect.z <= 0.0) return 0.0;
+// x is the ring itself; y the glow round it: a sparse, fainter scatter of dots
+// past the ring's edge that breathes slowly.
+vec2 shimmer(vec2 c, vec4 rect) {
+    if (rect.z <= 0.0) return vec2(0.0);
     float d = outside(c - rect.xy - rect.zw * 0.5, rect.zw * 0.5, corner);
-    // The ring is 5 points thick.
-    // d is measured at a dot's centre; allow for the dot's own half width.
-    if (d < 0.0 || d > 5.0 - cell * 0.5) return 0.0;
+    if (d < 0.0 || d > 10.0 - cell * 0.5) return vec2(0.0);
     float s = along(c - rect.xy, rect.zw);
-    return (0.42 + 0.34 * sin(s * 0.021 - time * 1.9) + 0.2 * sin(s * 0.057 + time * 1.1)) * exp(-d / 3.3);
+    float flow = 0.42 + 0.34 * sin(s * 0.021 - time * 1.9) + 0.2 * sin(s * 0.057 + time * 1.1);
+    // The ring is 5 points thick; d is measured at a dot's centre, so allow
+    // for the dot's own half width.
+    float ring = d > 5.0 - cell * 0.5 ? 0.0 : flow * exp(-d / 3.3);
+    float halo = glow * 0.5 * flow * (0.8 + 0.2 * sin(time * 1.3)) * exp(-d / 5.0);
+    return vec2(ring, halo);
 }
 
 void main() {
     vec2 dot_ = floor(qt_TexCoord0 * size / cell);
     vec2 c = (dot_ + 0.5) * cell;
-    float tone = shimmer(c, now) * nowGain + shimmer(c, was) * wasGain;
+    vec2 tone = shimmer(c, now) * nowGain + shimmer(c, was) * wasGain;
     float order = fract(dot(dot_, vec2(0.7548776662, 0.5698402910))) * 0.94 + 0.03;
-    fragColor = tone > order ? ink * qt_Opacity : vec4(0.0);
+    // Ring dots are full ink; glow dots are fainter.
+    fragColor = tone.x > order ? ink * qt_Opacity : (tone.y > order ? ink * (0.4 * qt_Opacity) : vec4(0.0));
 }
