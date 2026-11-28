@@ -21,6 +21,8 @@ Scope {
     property int fontSize: 12
     // Planet diameter, as a share of the screen's width, before perspective.
     property real planetSize: 0.05
+    // Largest a planet grows, as a multiple of a one-window planet's diameter.
+    property real maxWeight: 2.5
     // The innermost and outermost orbits' half-widths, as shares of the width.
     property real innerOrbit: 0.09
     property real outerOrbit: 0.24
@@ -116,6 +118,8 @@ Scope {
                         // Spread round the sky; each lap longer than the last.
                         readonly property real angle: index * 2.4 + 0.6 + root.clock * 2 * Math.PI / (root.lap * (1 + 0.35 * index))
                         readonly property real depth: Math.sin(angle)
+                        // Area follows the window count: one window is the base size.
+                        readonly property real weight: Math.min(root.maxWeight, Math.sqrt(modelData.count))
 
                         anchors.fill: parent
 
@@ -136,7 +140,7 @@ Scope {
                         // The planet, nearer ones bigger and in front.
                         Item {
                             id: planet
-                            readonly property real size: Math.round(sky.width * root.planetSize * (1 + 0.4 * orbit.depth) / root.dot) * root.dot
+                            readonly property real size: Math.round(sky.width * root.planetSize * orbit.weight * (1 + 0.4 * orbit.depth) / root.dot) * root.dot
                             readonly property bool east: x + size / 2 >= sky.cx
                             readonly property bool hovered: mouse.containsMouse
 
