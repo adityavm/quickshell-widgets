@@ -2,7 +2,8 @@ import QtQuick
 
 // The workspaces on one display (OmniWM), as numbers in the shared serif: the
 // one showing on that display underlined in rose with brighter text, the rest
-// muted. Hidden, taking no space in a RightStack, until OmniWM has said.
+// muted. Click a number to switch to it (the stack must be `clickable`).
+// Hidden, taking no space in its stack, until OmniWM has said.
 Item {
     id: root
 
@@ -26,5 +27,6 @@ Item {
         mutedColor: Theme.palette.muted
         underlineColor: Theme.palette.rose
         fontFamily: Theme.serif
+        onPicked: workspace => OmniWM.focus(workspace)
     }
 }

@@ -60,6 +60,12 @@ Singleton {
         return workspace ? (windowCounts[workspace.id] ?? 0) : 0;
     }
 
+    // Switch to a workspace, on whichever display it is.
+    function focus(workspace): void {
+        if (workspace?.rawName)
+            Quickshell.execDetached([omniwmctl, "workspace", "focus-name", workspace.rawName]);
+    }
+
     // A label for a workspace: its name, else its number.
     function label(workspace): string {
         return workspace ? (workspace.displayName || workspace.rawName || String(workspace.number)) : "";
@@ -111,14 +117,18 @@ Singleton {
             break;
         case "workspace-bar":
             {
-                // Each workspace as the others are kept: no windows, no titles.
+                // Each workspace as the others are kept, plus how many apps
+                // it has windows from: no windows, no titles.
                 const next = {};
                 for (const monitor of payload.monitors ?? []) {
                     next[monitor.id] = (monitor.workspaces ?? []).map(w => ({
                                 id: w.id,
                                 number: w.number,
                                 displayName: w.displayName,
-                                rawName: w.rawName
+                                rawName: w.rawName,
+                                // Its windows come grouped by app; count apps
+                                // by bundle id, in case one appears twice.
+                                apps: new Set((w.windows ?? []).map(a => a.bundleId || a.appName)).size
                             })).sort((a, b) => a.number - b.number);
                 }
                 // It fires for window changes too; rebind only if a list moved.

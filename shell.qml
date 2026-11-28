@@ -20,6 +20,8 @@ ShellRoot {
                 // Points from the top and left edges.
                 top: 4
                 inset: 8
+                // Takes clicks: the workspace numbers switch workspace.
+                clickable: true
                 spacing: 16
 
                 // This display's workspaces, the one showing underlined.
@@ -56,10 +58,14 @@ ShellRoot {
         scale: 0.62
     }
 
-    WorkspaceCursor {
-        offsetX: 16
-        offsetY: 16
-        hideAfter: 2000
+    // The skhd mode's icon, left of the notch, in any mode but the default.
+    Mode {}
+
+    // In move mode: each display's workspaces, large, in its middle.
+    WorkspaceOverlay {
         modes: ["move"]
+        // Point sizes of the active workspace's number and the others'.
+        selectedSize: 60
+        otherSize: 36
     }
 }

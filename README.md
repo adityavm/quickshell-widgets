@@ -8,15 +8,17 @@ out the same way: against the screen's full frame, at desktop level, click-throu
 
 | Widget | What it shows |
 |---|---|
-| `Workspaces` | The OmniWM workspaces on this display, as serif numbers: the one showing underlined in rose with brighter text, the rest muted |
+| `Workspaces` | The OmniWM workspaces on this display, as serif numbers: the one showing underlined in rose with brighter text, the rest muted, each with a dot per app on it. Click a number to switch to it |
 | `DateTime` | Local day, date and time, plus a second time zone's time |
-| `Battery` | A five-pip battery meter that glows while charging; hidden on a machine without a battery |
-| `WorkspaceCursor` | A small square beside the pointer naming the [OmniWM](https://github.com/OmniNull/OmniWM) workspace in focus, shown only in chosen [skhd](https://github.com/asmvik/skhd) modes |
+| `Battery` | A five-pip battery meter that glows while charging, its head pip red below 10%; hidden on a machine without a battery |
+| `Mode` | The [skhd](https://github.com/asmvik/skhd) mode's icon in a small tile left of the notch, in any mode but the default |
+| `WorkspaceOverlay` | In move mode, each display's workspaces in its middle: the active one large and bright, the rest small and muted. Fades out on leaving the mode |
 | `EmptyDesk` | On a workspace with no windows: its number, large and dithered, with a caption, over dunes of dots that scatter like sand under the pointer |
 
 Widgets sit in stacks along the top: `Workspaces` in a `LeftStack` (laid out
-left to right), `DateTime` and `Battery` in a `RightStack` (right to left). A
-stack closes up when one of its widgets hides. Everything appears on every
+left to right; `clickable`, so the numbers take clicks), `DateTime` and
+`Battery` in a `RightStack` (right to left). A stack closes up when one of its
+widgets hides. Everything appears on every
 display.
 
 ## Requirements
@@ -25,8 +27,10 @@ display.
   its `master`. The widgets use its `Quickshell.Cocoa` module, including
   `Cursor`, which upstream Quickshell does not have.
 - [OmniWM](https://github.com/OmniNull/OmniWM) with `omniwmctl` at
-  `/opt/homebrew/bin/omniwmctl`, for `WorkspaceCursor` and `EmptyDesk`.
-- skhd writing its mode to `~/.skhd_mode`, for `WorkspaceCursor` (see below).
+  `/opt/homebrew/bin/omniwmctl`, for `Workspaces`, `WorkspaceOverlay` and
+  `EmptyDesk`.
+- skhd writing its mode to `~/.skhd_mode`, for `Mode` and `WorkspaceOverlay`
+  (see below).
 - Fonts: Baskerville (the numbers: workspaces, times, the empty desk's
   numeral; shipped with macOS) and DankMono Nerd Font (the empty desk's
   caption). The rest is the system font. All can be changed.
@@ -54,11 +58,12 @@ Everything is set in `shell.qml`:
   with `side` set.
 - `Workspaces { fontSize; spacing; fontFamily }` — the numbers' size, gap and
   font (the theme's serif by default).
+- `Battery { lowBelow }` — the percentage below which the head pip turns red.
+- `WorkspaceOverlay { modes; selectedSize; otherSize; spacing; backdrop;
+  backdropOpacity; fadeIn; fadeOut }` — the skhd modes it shows in, the
+  numbers' sizes, and its panel.
 - `DateTime { offset }` — the second zone, as `[hours, minutes]` from local
   time, both with the same sign.
-- `WorkspaceCursor { offsetX; offsetY; hideAfter; modes }` — where the square
-  sits relative to the pointer, how long it stays after the pointer stops, and
-  the skhd modes it shows in.
 - `EmptyDesk { fontFamily; scale; sand; sandHeight; … }` — the numeral's font
   and size, and the sand's extent, pitch, dot size and reach.
 
@@ -71,7 +76,7 @@ theme: rosepine   # or gruvbox
 
 ### skhd modes
 
-`WorkspaceCursor` reads the active mode from `~/.skhd_mode` and the mode names
+`Mode` and `WorkspaceOverlay` read the active mode from `~/.skhd_mode` and the mode names
 from `~/.skhdrc`. Each mode declaration should write its own code to the file:
 
 ```

@@ -11,6 +11,9 @@ Row {
     property bool charging: false
     property color lit: "white"
     property color unlit: "gray"
+    // When set, the head (the leftmost lit pip) is drawn in lowColor.
+    property bool low: false
+    property color lowColor: "red"
 
     readonly property real charge: percent / 10
     // The tenths of charge that light each pip, rightmost first (meterMap2).
@@ -33,7 +36,7 @@ Row {
             required property int modelData
             readonly property bool on: meter.isLit(modelData)
             readonly property bool head: on && !meter.isLit(modelData + 1)
-            readonly property color tint: on ? meter.lit : meter.unlit
+            readonly property color tint: !on ? meter.unlit : (head && meter.low ? meter.lowColor : meter.lit)
 
             // 8×12 box; the head also had 2px margins either side.
             width: head ? 12 : 8
@@ -61,7 +64,7 @@ Row {
                             height: dot.height
                             radius: dot.radius
                             blur: 5
-                            color: meter.lit
+                            color: pip.tint
                         }
                     }
 

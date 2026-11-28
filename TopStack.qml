@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell.Wayland
 
 // A row of widgets along the top of the screen, stacked away from one corner:
 // from the left edge rightwards (`side: "left"`), or from the right edge
@@ -13,6 +14,10 @@ import QtQuick.Layouts
 // Layout.leftMargin / Layout.rightMargin; a hidden widget's margins go with it.
 //
 // One window for the lot, rather than one per widget at fixed offsets.
+//
+// Click-through at desktop level unless `clickable`: then it takes clicks,
+// and sits just above the desktop's icons (still below every window), since
+// Finder's icon layer covers the whole desktop and would take them instead.
 DeskWidget {
     id: root
 
@@ -20,7 +25,11 @@ DeskWidget {
     // Distance from the corner's edge, in points.
     property real inset: 4
     property real spacing: 16
+    property bool clickable: false
     default property alias widgets: row.data
+
+    interactive: clickable
+    deskLayer: clickable ? WlrLayer.Bottom : WlrLayer.Background
 
     top: 0
     left: side === "left" ? inset : NaN
