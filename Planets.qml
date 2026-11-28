@@ -17,7 +17,6 @@ Scope {
     readonly property bool inMode: SkhdMode.isActive("named")
 
     property real dot: 2
-    property color accent: "#ff5a2c"
     property string font: "DankMono Nerd Font"
     property int fontSize: 12
     // Planet diameter, as a share of the screen's width, before perspective.
@@ -155,15 +154,17 @@ Scope {
                                 fragmentShader: Qt.resolvedUrl("shaders/Planet.frag.qsb")
                             }
 
-                            Rectangle {
+                            // The hover outline: a dithered ring in the theme's rose.
+                            ShaderEffect {
+                                readonly property real ring: Math.round((planet.size + 16) / root.dot) * root.dot
+                                width: ring
+                                height: ring
                                 anchors.centerIn: parent
-                                width: planet.size + 14
-                                height: width
-                                radius: width / 2
-                                color: "transparent"
-                                border.width: 3
-                                border.color: root.accent
                                 visible: planet.hovered
+                                readonly property size cells: Qt.size(ring / root.dot, ring / root.dot)
+                                property color color: Theme.palette.rose
+                                property real thickness: 3
+                                fragmentShader: Qt.resolvedUrl("shaders/Ring.frag.qsb")
                             }
 
                             Column {
@@ -203,7 +204,7 @@ Scope {
                                     font.pixelSize: root.fontSize
                                     font.letterSpacing: 1
                                     font.capitalization: Font.AllUppercase
-                                    color: planet.hovered ? root.accent : Theme.palette.muted
+                                    color: planet.hovered ? Theme.palette.rose : Theme.palette.muted
                                     renderType: Text.NativeRendering
                                 }
                             }
