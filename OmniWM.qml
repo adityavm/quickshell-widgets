@@ -39,6 +39,21 @@ Singleton {
     property var workspaceLists: ({})
     // True once the window counts have arrived.
     property bool ready: false
+    // The focused window as OmniWM gave it ({id, desk, x, y, width, height},
+    // Cocoa coordinates), or null: none, floating in the scratchpad, fullscreen
+    // or on a desk that is not showing.
+    property var focusRaw: null
+    // Top edge of the primary display, to turn Cocoa's y (up) into Qt's (down).
+    property real cocoaTop: 0
+    // The same in Qt's coordinates, to place beside a screen's x, y.
+    readonly property var focusWindow: focusRaw ? ({
+            id: focusRaw.id,
+            desk: focusRaw.desk,
+            x: focusRaw.x,
+            y: cocoaTop - (focusRaw.y + focusRaw.height),
+            width: focusRaw.width,
+            height: focusRaw.height
+        }) : null
 
     function displayOf(screen): var {
         if (!screen)
@@ -85,6 +100,70 @@ Singleton {
             workspaces = next;
     }
 
+    // Take the focused window from a list of windows. True if it moved.
+    function setFocus(windows): bool {
+        const f = windows.find(w => w.isFocused && w.isVisible && !w.isScratchpad && !w.isFullscreen && w.frame);
+        const raw = f ? {
+            id: f.id,
+            desk: f.workspace?.id ?? "",
+            x: f.frame.x,
+            y: f.frame.y,
+            width: f.frame.width,
+            height: f.frame.height
+        } : null;
+        if (JSON.stringify(raw) === JSON.stringify(focusRaw))
+            return false;
+        focusRaw = raw;
+        return true;
+    }
+
+    // OmniWM slides windows into place after a focus change and says nothing
+    // when they arrive, so the frame in the event is only where the slide
+    // began. Ask again until it has stopped moving.
+    Timer {
+        id: settle
+        property int quiet: 0
+        property int ticks: 0
+        interval: 120
+        repeat: true
+        onRunningChanged: if (running) {
+            quiet = 0;
+            ticks = 0;
+        }
+        onTriggered: {
+            if (++ticks > 25 || quiet >= 3)
+                stop();
+            else if (!ask.running)
+                ask.running = true;
+        }
+    }
+
+    // Resizing, from OmniWM or by hand, sends no event at all, so while a
+    // window has focus its frame is asked for now and then.
+    Timer {
+        interval: 200
+        running: root.focusRaw !== null && !settle.running
+        repeat: true
+        onTriggered: if (!ask.running)
+            ask.running = true
+    }
+
+    Process {
+        id: ask
+        command: [root.omniwmctl, "query", "windows", "--focused", "--fields", "id,frame,workspace,is-visible,is-scratchpad,is-fullscreen", "--format", "json"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const windows = JSON.parse(text)?.result?.payload?.windows ?? [];
+                    // The query's one window is the focused one.
+                    for (const w of windows)
+                        w.isFocused = true;
+                    settle.quiet = root.setFocus(windows) ? 0 : settle.quiet + 1;
+                } catch (e) {}
+            }
+        }
+    }
+
     function handle(message): void {
         const payload = message?.result?.payload;
         if (message?.kind !== "event" || !payload)
@@ -110,6 +189,8 @@ Singleton {
                     windowCounts = counts;
                 if (JSON.stringify(apps) !== JSON.stringify(appCounts))
                     appCounts = apps;
+                if (setFocus(payload.windows ?? []))
+                    settle.restart();
                 ready = true;
                 break;
             }
@@ -146,6 +227,12 @@ Singleton {
                 }
                 break;
             }
+        case "layout-changed":
+        case "focus":
+            // Windows resized, moved or refocused: they may still be sliding to
+            // their new frames, so keep asking where the focused one is.
+            settle.restart();
+            break;
         case "display-changed":
             {
                 const next = {};
@@ -154,6 +241,7 @@ Singleton {
                 // bottom left, y up. The primary is the one at the origin.
                 const primary = list.find(d => d.frame?.x === 0 && d.frame?.y === 0) ?? list[0];
                 const top = primary ? primary.frame.y + primary.frame.height : 0;
+                cocoaTop = top;
                 displays = list.map(d => ({
                             id: d.id,
                             name: d.name,
@@ -186,7 +274,7 @@ Singleton {
         id: watch
         // --reconnect rides out OmniWM restarting; each channel's first event
         // is its current state, so there is no separate query.
-        command: [root.omniwmctl, "subscribe", "windows-changed,active-workspace,workspace-bar,display-changed", "--reconnect", "--format", "ndjson"]
+        command: [root.omniwmctl, "subscribe", "windows-changed,active-workspace,workspace-bar,display-changed,layout-changed,focus", "--reconnect", "--format", "ndjson"]
 
         stdout: SplitParser {
             onRead: line => {

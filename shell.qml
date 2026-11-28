@@ -57,6 +57,12 @@ ShellRoot {
         }
     }
 
+    // A dithered ring of light round the focused window, in the gaps between
+    // windows; its dots fly to the next window when focus moves.
+    FocusRing {
+        corner: 10
+    }
+
     // The workspace's number, while it has no windows.
     EmptyDesk {
         fontFamily: "Baskerville"

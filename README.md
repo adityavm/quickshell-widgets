@@ -97,7 +97,7 @@ editing one, rebuild it and restart the shell (hot reload does not pick up a
 changed `.qsb` reliably):
 
 ```sh
-for s in Dither Sand Dots; do qsb --glsl 150 --msl 12 -o shaders/$s.frag.qsb shaders/$s.frag; done
+for s in Dither Sand Dots Focus; do qsb --glsl 150 --msl 12 -o shaders/$s.frag.qsb shaders/$s.frag; done
 launchctl kickstart -k gui/$(id -u)/com.user.quickshell-desk
 ```
 
