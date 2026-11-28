@@ -76,12 +76,12 @@ QtObject {
         let far = 1;
         for (let i = 0; i < count; i++) {
             const u = i / count - 0.5;
-            const from = edge(sa + u * ra, a, Math.random() * 3);
+            const from = edge(sa + u * ra, a, Math.random() * 5);
             const dist = Math.hypot(from[0] - nx, from[1] - ny);
             far = Math.max(far, dist);
             list.push({
                 from: from,
-                to: edge(sb - u * rb, b, Math.random() * 3),
+                to: edge(sb - u * rb, b, Math.random() * 5),
                 dist: dist,
                 bend: (Math.random() - 0.5) * 150,
                 seed: Math.random(),
@@ -100,7 +100,7 @@ QtObject {
             const s = i / count * round;
             list.push({
                 from: edge(s + (Math.random() - 0.5) * 220, b, 30 + Math.random() * 150),
-                to: edge(s, b, Math.random() * 3),
+                to: edge(s, b, Math.random() * 5),
                 bend: (Math.random() - 0.5) * 60,
                 seed: Math.random(),
                 waits: false,

@@ -12,11 +12,13 @@ Scope {
     id: root
 
     // Dots across a screen; their size follows from the screen's width.
-    property int cols: 640
+    property int cols: 900
     // Corner radius of the windows, in points.
     property real corner: 10
     // Whether dots in flight cross over the windows (seg6's way) or stay behind them.
     property bool flyAbove: false
+    // The dots' colour: the theme's love (red) in any skhd mode but the default.
+    readonly property color ink: SkhdMode.name !== "" && SkhdMode.name !== "default" ? Theme.palette.red : Theme.palette.fg
 
     Variants {
         model: Quickshell.screens
@@ -51,7 +53,7 @@ Scope {
                     property size size: Qt.size(width, height)
                     property vector4d now: display.here(FocusState.now)
                     property vector4d was: display.here(FocusState.was)
-                    property color ink: Theme.palette.fg
+                    property color ink: root.ink
                     fragmentShader: Qt.resolvedUrl("shaders/Focus.frag.qsb")
                 }
             }
@@ -87,7 +89,7 @@ Scope {
                         ctx.reset();
                         if (!FocusState.flying)
                             return;
-                        ctx.fillStyle = Theme.palette.fg;
+                        ctx.fillStyle = root.ink;
                         const k = FocusState.travel, dot = display.dot, ox = display.modelData.x, oy = display.modelData.y;
                         const settling = FocusState.doing === "flock" ? 0.72 : 0.5;
                         for (const bird of FocusState.birds) {

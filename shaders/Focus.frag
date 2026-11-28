@@ -36,11 +36,11 @@ float along(vec2 q, vec2 extent) {
 float shimmer(vec2 c, vec4 rect) {
     if (rect.z <= 0.0) return 0.0;
     float d = outside(c - rect.xy - rect.zw * 0.5, rect.zw * 0.5, corner);
-    // The ring is 3 points thick.
+    // The ring is 5 points thick.
     // d is measured at a dot's centre; allow for the dot's own half width.
-    if (d < 0.0 || d > 3.0 - cell * 0.5) return 0.0;
+    if (d < 0.0 || d > 5.0 - cell * 0.5) return 0.0;
     float s = along(c - rect.xy, rect.zw);
-    return (0.42 + 0.34 * sin(s * 0.021 - time * 1.9) + 0.2 * sin(s * 0.057 + time * 1.1)) * exp(-d / 2.0);
+    return (0.42 + 0.34 * sin(s * 0.021 - time * 1.9) + 0.2 * sin(s * 0.057 + time * 1.1)) * exp(-d / 3.3);
 }
 
 void main() {
