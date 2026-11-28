@@ -29,8 +29,14 @@ Singleton {
     }
 
     // Bring the app forward and leave named mode.
+    //
+    // skhd leaves a mode by being sent its Escape key (`skhd -k escape`), which
+    // is a synthesised key event: macOS only allows that from a process with
+    // Accessibility permission, and the shell has none. So it goes through
+    // launchd, where skhd itself (which has it) is the one posting the key.
     function open(app): void {
-        Quickshell.execDetached(["/bin/sh", "-c", 'open -a "$1"; /opt/homebrew/bin/skhd -k escape', "sh", app.target]);
+        const leave = 'L=qs.skhd.$$; launchctl submit -l "$L" -- /opt/homebrew/bin/skhd -k escape; sleep 1; launchctl remove "$L"';
+        Quickshell.execDetached(["/bin/sh", "-c", 'open -a "$1"; ' + leave, "sh", app.target]);
     }
 
     FileView {
