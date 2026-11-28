@@ -63,6 +63,9 @@ ShellRoot {
         scale: 0.62
     }
 
+    // In named mode, on an empty desk: the open apps as planets in orbit.
+    Planets {}
+
     // The skhd mode's icon, left of the notch, in any mode but the default.
     Mode {}
 

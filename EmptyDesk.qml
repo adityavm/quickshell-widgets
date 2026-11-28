@@ -59,7 +59,7 @@ Scope {
 
             // modelData (this display) comes from DeskWidget, set by Variants.
             readonly property var workspace: OmniWM.workspaceOn(modelData)
-            readonly property bool empty: OmniWM.ready && workspace !== null && OmniWM.windowsOn(workspace) === 0
+            readonly property bool empty: OmniWM.ready && workspace !== null && OmniWM.windowsOn(workspace) === 0 && !SkhdMode.isActive("named")
 
             visible: empty
             animate: false

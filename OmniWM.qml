@@ -31,6 +31,8 @@ Singleton {
     property var displays: []
     // Workspace id -> its windows, scratchpad windows left out.
     property var windowCounts: ({})
+    // Lower-cased app name -> how many windows it has, on any workspace.
+    property var appCounts: ({})
     // Workspace id -> workspace, for every one mentioned so far.
     property var workspaces: ({})
     // Display id -> its workspaces, by number, empty ones included.
@@ -92,7 +94,11 @@ Singleton {
         case "windows-changed":
             {
                 const counts = {};
+                const apps = {};
                 for (const window of payload.windows ?? []) {
+                    const app = String(window.app?.name ?? window.appName ?? "").toLowerCase();
+                    if (app && !window.isScratchpad)
+                        apps[app] = (apps[app] ?? 0) + 1;
                     if (window.isScratchpad || !window.workspace)
                         continue;
                     counts[window.workspace.id] = (counts[window.workspace.id] ?? 0) + 1;
@@ -102,6 +108,8 @@ Singleton {
                 // alone unless a count actually moved.
                 if (!ready || JSON.stringify(counts) !== JSON.stringify(windowCounts))
                     windowCounts = counts;
+                if (JSON.stringify(apps) !== JSON.stringify(appCounts))
+                    appCounts = apps;
                 ready = true;
                 break;
             }
