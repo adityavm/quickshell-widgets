@@ -1,0 +1,89 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// How far each screen's visible frame sits inside its full frame.
+//
+// quickshell-macos places panels inside QScreen::availableGeometry (NSScreen's
+// visibleFrame), which leaves out the menu bar and the notch strip even when the
+// menu bar is hidden. Übersicht lays widgets out against the full frame, so
+// DeskWidget subtracts these insets to put `top: 0` at the real top edge.
+//
+// Keyed by the screen's geometry in Qt's coordinates ("x,y,w,h"), not its
+// name: two identical monitors share a name, and a rearrangement keeps the
+// names but moves the screens. A screen not in the table (a new arrangement,
+// resolution or monitor) gets the table re-read.
+Singleton {
+    id: root
+
+    property var byGeometry: ({})
+    // Keys already re-read for once, so a screen that never matches cannot
+    // set off probe after probe. Cleared when the screens change.
+    property var retried: ({})
+
+    function key(screen): string {
+        return screen ? `${screen.x},${screen.y},${screen.width},${screen.height}` : "";
+    }
+
+    function insets(screen): var {
+        const k = key(screen);
+        const found = byGeometry[k];
+        if (!found && screen && !retried[k]) {
+            retried[k] = true; // a plain write: nothing should rebind on it
+            Qt.callLater(refresh);
+        }
+        return found ?? {
+            top: 0,
+            bottom: 0,
+            left: 0,
+            right: 0
+        };
+    }
+
+    function refresh(): void {
+        if (!probe.running)
+            probe.running = true;
+    }
+
+    Component.onCompleted: refresh()
+
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            root.retried = {};
+            root.refresh();
+        }
+    }
+
+    Process {
+        id: probe
+        command: ["/usr/bin/osascript", "-l", "JavaScript", "-e", `
+            ObjC.import("AppKit");
+            const out = {};
+            const screens = $.NSScreen.screens;
+            // Cocoa's origin is the primary screen's bottom left, y up; Qt's is
+            // its top left, y down.
+            const top = screens.count > 0 ? screens.objectAtIndex(0).frame.origin.y + screens.objectAtIndex(0).frame.size.height : 0;
+            for (let i = 0; i < screens.count; i++) {
+                const s = screens.objectAtIndex(i), f = s.frame, v = s.visibleFrame;
+                const key = [f.origin.x, top - (f.origin.y + f.size.height), f.size.width, f.size.height].join(",");
+                out[key] = {
+                    top: (f.origin.y + f.size.height) - (v.origin.y + v.size.height),
+                    bottom: v.origin.y - f.origin.y,
+                    left: v.origin.x - f.origin.x,
+                    right: (f.origin.x + f.size.width) - (v.origin.x + v.size.width),
+                };
+            }
+            JSON.stringify(out);`]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    root.byGeometry = JSON.parse(text);
+                } catch (e) {
+                    console.warn("Screens: could not read screen insets:", e, text);
+                }
+            }
+        }
+    }
+}

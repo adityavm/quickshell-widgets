@@ -1,0 +1,147 @@
+import QtQuick
+
+// What datetime_vertical.jsx draws: a second time zone's time, tagged with
+// its offset, then the local day, date and time. 12-hour clock the way the
+// original computes it (00 at midnight, 12 at noon, no AM/PM).
+Row {
+    id: view
+
+    property date now: new Date()
+    // The second zone, as [hours, minutes] from local time. Both carry the
+    // same sign, e.g. five and a half hours behind is [-5, -30].
+    property var offset: [-5, -30]
+
+    // Secondary text: the offset, the date, a weekday's name.
+    property color muted: "gray"
+    property color fg1: "white"
+    property color fg2: "white"
+
+    // `"system-ui"` in the CSS: WebKit takes it as the system font (SF), quotes
+    // and all, so DankMono after it is never used.
+    property string labelFont: Qt.application.font.family
+    property string timeFont: "CommitMono"
+    // The original was 500 for the labels and 400 for the time. CommitMono is
+    // only installed as Regular and Bold, so the time has nothing in between.
+    property int labelWeight: Font.DemiBold
+    property int timeWeight: Font.Normal
+    property int secondaryTimeWeight: Font.Bold
+
+    readonly property var local: fields(now, [0, 0])
+    readonly property var other: fields(now, offset)
+    readonly property bool weekend: now.getDay() === 0 || now.getDay() === 6
+
+    function fields(date: date, offset: var): var {
+        const offsetMinutes = offset[0] * 60 + offset[1];
+        const dayMinutes = date.getHours() * 60 + date.getMinutes() + offsetMinutes;
+        const total = ((dayMinutes % 1440) + 1440) % 1440;
+        const hours = Math.floor(total / 60);
+        return {
+            hours: String(hours > 12 ? hours - 12 : hours).padStart(2, "0"),
+            mins: String(total % 60).padStart(2, "0")
+        };
+    }
+
+    spacing: 10
+
+    // macOS's own rasteriser, as WebKit uses: greyscale anti-aliasing. Qt's
+    // default text rendering left colour fringes on the transparent window.
+    component Label: Text {
+        renderType: Text.NativeRendering
+        font.family: view.labelFont
+        font.pixelSize: 10
+        font.weight: view.labelWeight
+        font.capitalization: Font.AllUppercase
+        color: view.weekend ? view.fg1 : view.muted
+    }
+
+    component ClockPart: Text {
+        renderType: Text.NativeRendering
+        font.family: view.timeFont
+        font.letterSpacing: -1
+        font.features: ({
+                cv07: 1
+            })
+    }
+
+    component Clock: Row {
+        id: clock
+        property string hours
+        property string mins
+        property int size: 18
+        property color color: view.fg1
+        property int weight: view.timeWeight
+
+        ClockPart {
+            text: clock.hours
+            font.pixelSize: clock.size
+            font.weight: clock.weight
+            color: clock.color
+        }
+        ClockPart {
+            text: ":"
+            leftPadding: 1
+            rightPadding: 1
+            font.pixelSize: clock.size
+            font.weight: clock.weight
+            color: clock.color
+        }
+        ClockPart {
+            text: clock.mins
+            font.pixelSize: clock.size
+            font.weight: clock.weight
+            color: clock.color
+        }
+    }
+
+    // Both blocks centred on each other, as the wrapper's align-items: center
+    // does; a Row otherwise top-aligns, lifting the shorter second-zone block.
+
+    // The second zone. Its offset label is muted to the date's colour.
+    Row {
+        anchors.verticalCenter: parent.verticalCenter
+        padding: 3
+        spacing: 6
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            color: view.muted
+            text: `${view.offset[0]}${Math.abs(view.offset[1])}`
+        }
+        Clock {
+            anchors.verticalCenter: parent.verticalCenter
+            hours: view.other.hours
+            mins: view.other.mins
+            size: 12
+            color: view.fg2
+            weight: view.secondaryTimeWeight
+        }
+    }
+
+    // Local.
+    Row {
+        anchors.verticalCenter: parent.verticalCenter
+        padding: 3
+        spacing: 6
+
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 4
+
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                text: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][view.now.getDay()]
+            }
+            Label {
+                anchors.verticalCenter: parent.verticalCenter
+                color: view.muted
+                font.letterSpacing: -1
+                text: `${view.now.getDate()}.${String(view.now.getMonth() + 1).padStart(2, "0")}`
+            }
+        }
+        Clock {
+            anchors.verticalCenter: parent.verticalCenter
+            hours: view.local.hours
+            mins: view.local.mins
+        }
+    }
+}

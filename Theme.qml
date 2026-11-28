@@ -1,0 +1,104 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Port of lib/colors.js (palettes) and lib/isLight.js (appearance).
+//
+// The theme name comes from ~/.config/widgets/theme.conf (`theme: rosepine` or
+// `theme: gruvbox`), as before; with no file it is rosepine. Unlike the
+// Übersicht version, both the file and the macOS appearance are followed live.
+Singleton {
+    id: root
+
+    readonly property bool dark: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark
+    property string name: "rosepine"
+    readonly property var palette: (palettes[name] ?? palettes.rosepine)[dark ? "dark" : "light"]
+
+    readonly property var palettes: ({
+            rosepine: {
+                light: {
+                    bg: "#faf4ed",
+                    bg0: "#fffaf3",
+                    bg1: "#f2e9e1",
+                    bg2: "#f4ede8",
+                    bg3: "#dfdad9",
+                    bg4: "#cecacd",
+                    fg: "#575279",
+                    fg0: "#9893a5",
+                    fg1: "#797593",
+                    fg2: "#797593",
+                    fg3: "#797593",
+                    fg4: "#797593",
+                    red: "#eb6f92",
+                    // Secondary text: dimmer than fg1 against the background.
+                    // Rosé Pine Dawn's "muted".
+                    muted: "#9893a5"
+                },
+                dark: {
+                    bg: "#232136",
+                    bg0: "#2a273f",
+                    bg1: "#393552",
+                    bg2: "#2a283e",
+                    bg3: "#44415a",
+                    bg4: "#56526e",
+                    fg: "#e0def4",
+                    fg0: "#d0cce6",
+                    fg1: "#c4c0dc",
+                    fg2: "#c4c0dc",
+                    fg3: "#c4c0dc",
+                    fg4: "#c4c0dc",
+                    red: "#b4637a",
+                    // fg0 is brighter than fg1 here, so it cannot mute anything.
+                    // Rosé Pine Moon's "muted".
+                    muted: "#6e6a86"
+                }
+            },
+            gruvbox: {
+                light: {
+                    bg: "#faf4ed",
+                    bg0: "#fffaf3",
+                    bg1: "#f2e9e1",
+                    bg2: "#f4ede8",
+                    bg3: "#dfdad9",
+                    bg4: "#a89984",
+                    fg: "#333333",
+                    fg0: "#af9f97",
+                    fg1: "#887e76",
+                    fg2: "#615a56",
+                    fg3: "#3c3836",
+                    fg4: "#282828",
+                    red: "#d3869b",
+                    muted: "#af9f97"
+                },
+                dark: {
+                    bg: "#1d1d1d",
+                    bg0: "#282828",
+                    bg1: "#3c3836",
+                    bg2: "#615a56",
+                    bg3: "#887e76",
+                    bg4: "#af9f97",
+                    fg: "#faf4ed",
+                    fg0: "#a89984",
+                    fg1: "#dfdad9",
+                    fg2: "#f4ede8",
+                    fg3: "#f2e9e1",
+                    fg4: "#fffaf3",
+                    red: "#b16286",
+                    muted: "#a89984"
+                }
+            }
+        })
+
+    FileView {
+        path: Quickshell.env("HOME") + "/.config/widgets/theme.conf"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            const match = text().match(/^\s*theme:\s*["']?(\w+)/m);
+            root.name = match ? match[1] : "rosepine";
+        }
+        onLoadFailed: root.name = "rosepine"
+    }
+}

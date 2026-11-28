@@ -1,0 +1,105 @@
+import QtQuick
+import QtQuick.Effects
+
+// The five-pip meter from battery.jsx, drawn the same way: pips fill from the
+// right, the rightmost is always lit, and the leftmost lit pip (the "head") is
+// a ring. While charging, lit pips glow.
+Row {
+    id: meter
+
+    property int percent: 0
+    property bool charging: false
+    property color lit: "white"
+    property color unlit: "gray"
+
+    readonly property real charge: percent / 10
+    // The tenths of charge that light each pip, rightmost first (meterMap2).
+    readonly property var thresholds: [[0, 1, 2], [3, 4], [5, 6], [7, 8], [9, 10]]
+
+    function isLit(index: int): bool {
+        const values = thresholds[index];
+        return values ? values.some(value => value <= charge) : false;
+    }
+
+    spacing: 2
+
+    Repeater {
+        // Leftmost first, as range(0, 5).reverse() rendered them.
+        model: [4, 3, 2, 1, 0]
+
+        Item {
+            id: pip
+
+            required property int modelData
+            readonly property bool on: meter.isLit(modelData)
+            readonly property bool head: on && !meter.isLit(modelData + 1)
+            readonly property color tint: on ? meter.lit : meter.unlit
+
+            // 8×12 box; the head also had 2px margins either side.
+            width: head ? 12 : 8
+            height: 12
+
+            // box-shadow: 0 0 5px. CSS never paints an outer shadow inside the
+            // element's own box, so the glow is cut out where the dot is; without
+            // that it would fill the head's hole.
+            Loader {
+                anchors.centerIn: parent
+                active: pip.on && meter.charging
+                sourceComponent: Item {
+                    width: dot.width + 24
+                    height: width
+
+                    Item {
+                        id: glow
+                        anchors.fill: parent
+                        layer.enabled: true
+                        visible: false
+
+                        RectangularShadow {
+                            anchors.centerIn: parent
+                            width: dot.width
+                            height: dot.height
+                            radius: dot.radius
+                            blur: 5
+                            color: meter.lit
+                        }
+                    }
+
+                    Item {
+                        id: cutout
+                        anchors.fill: parent
+                        layer.enabled: true
+                        visible: false
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: dot.width
+                            height: dot.height
+                            radius: dot.radius
+                        }
+                    }
+
+                    MultiEffect {
+                        anchors.fill: parent
+                        source: glow
+                        maskEnabled: true
+                        maskSource: cutout
+                        maskInverted: true
+                    }
+                }
+            }
+
+            Rectangle {
+                id: dot
+                anchors.centerIn: parent
+                // 4px dot; the head is a 4px hole inside a 2px ring.
+                width: pip.head ? 8 : 4
+                height: width
+                radius: width / 2
+                color: pip.head ? "transparent" : pip.tint
+                border.width: pip.head ? 2 : 0
+                border.color: pip.tint
+            }
+        }
+    }
+}
