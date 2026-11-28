@@ -22,7 +22,7 @@ QtObject {
     property real time: 0
     property var birds: []
 
-    readonly property int tick: 80
+    readonly property int tick: 120
     readonly property real step: tick / 1000
     readonly property real nowGain: (doing === "flock" ? ease(ramp(0.72, 1, travel)) : (doing === "gather" ? ease(ramp(0.5, 1, travel)) : (doing === "out" ? 0 : 1))) * bloom
     readonly property real wasGain: doing === "flock" ? 1 - ease(ramp(0, 0.3, travel)) : (doing === "out" ? 1 - ease(travel) : 0)

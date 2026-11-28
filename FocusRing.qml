@@ -12,7 +12,7 @@ Scope {
     id: root
 
     // Dots across a screen; their size follows from the screen's width.
-    property int cols: 900
+    property int cols: 640
     // Corner radius of the windows, in points.
     property real corner: 10
     // Whether dots in flight cross over the windows (seg6's way) or stay behind them.

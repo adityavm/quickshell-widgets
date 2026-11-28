@@ -141,7 +141,7 @@ Singleton {
     // Resizing, from OmniWM or by hand, sends no event at all, so while a
     // window has focus its frame is asked for now and then.
     Timer {
-        interval: 200
+        interval: 400
         running: root.focusRaw !== null && !settle.running
         repeat: true
         onTriggered: if (!ask.running)
