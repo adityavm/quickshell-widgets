@@ -25,6 +25,50 @@ Singleton {
     property var ical: []
     property var events: []
 
+    // Outlook-specific health, for a badge that mirrors teams_meetings.jsx.
+    property bool outlookAbsent: false
+    property string outlookError: ""
+    // Unix ms of the store.json's mtime; 0 when unknown.
+    property real outlookMTime: 0
+    // How old (minutes) the store may be before we call it stale.
+    property real outlookStaleAfter: 24 * 60
+
+    // Ticking "now" so staleness and "minutes to next meeting" bindings update.
+    property real now: Date.now()
+    readonly property real outlookAgeMin: outlookMTime > 0 ? (now - outlookMTime) / 60000 : -1
+    readonly property bool outlookStale: outlookAgeMin >= 0 && outlookAgeMin > outlookStaleAfter
+
+    // The next upcoming Outlook event today (ms), and whether we're inside one.
+    readonly property real outlookNextStart: {
+        for (const e of outlook) {
+            if (e.start > now && e.start <= endOfToday())
+                return e.start;
+        }
+        return 0;
+    }
+    readonly property bool outlookInMeeting: {
+        for (const e of outlook) {
+            if (e.start <= now && e.end > now)
+                return true;
+        }
+        return false;
+    }
+    readonly property int outlookUpcomingCount: {
+        const end = endOfToday();
+        let n = 0;
+        for (const e of outlook) {
+            if (e.start > now && e.start <= end)
+                n += 1;
+        }
+        return n;
+    }
+
+    function endOfToday(): real {
+        const d = new Date();
+        d.setHours(23, 59, 59, 999);
+        return d.getTime();
+    }
+
     readonly property string home: Quickshell.env("HOME")
     readonly property string store: home + "/Library/Group Containers/UBF8T346G9.Office/Library/Application Support/Calendar Widget/store.json"
     // NSDate reference date (2001-01-01 UTC), as unix seconds.
@@ -85,10 +129,50 @@ Singleton {
                         });
                     }
                 }
+                out.sort((a, b) => a.start - b.start);
                 root.outlook = out;
+                root.outlookError = "";
+                root.outlookAbsent = false;
                 root.recompute();
             } catch (e) {
                 console.warn("Meetings: outlook store parse failed:", e);
+                root.outlookError = String(e && e.message || e);
+            }
+        }
+        onLoadFailed: root.outlookAbsent = true
+    }
+
+    // Keep `now` ticking so staleness / countdown update once a minute.
+    Timer {
+        interval: 60000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.now = Date.now()
+    }
+
+    // Store-file mtime, refreshed every minute so we can tell if Outlook has
+    // stopped syncing. `stat -f %m` on macOS prints the mtime in seconds.
+    Timer {
+        interval: 60000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: stat.running = true
+    }
+
+    Process {
+        id: stat
+        command: ["/usr/bin/stat", "-f", "%m", root.store]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const n = parseFloat(text);
+                if (isFinite(n)) {
+                    root.outlookMTime = n * 1000;
+                    root.outlookAbsent = false;
+                } else {
+                    root.outlookAbsent = true;
+                }
             }
         }
     }

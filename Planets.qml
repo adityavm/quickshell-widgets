@@ -20,12 +20,14 @@ Scope {
     property string font: Theme.mono
     property int fontSize: 10
     // Planet diameter, as a share of the screen's width, before perspective.
+    // Colour of the opaque plate behind each planet's label. Falls back to
+    // the theme background until the wallpaper probe answers.
     property real planetSize: 0.04
     // Largest a planet grows, as a multiple of a one-window planet's diameter.
     property real maxWeight: 2.5
     // The innermost and outermost orbits' half-widths, as shares of the width.
-    property real innerOrbit: 0.072
-    property real outerOrbit: 0.192
+    property real innerOrbit: 0.08712
+    property real outerOrbit: 0.23232
     // Orbit height as a share of its width.
     property real tilt: 0.42
     // Seconds for the innermost orbit's lap; each further one takes longer.
@@ -51,41 +53,8 @@ Scope {
                     count: app.count
                 })))
 
-    // The strip along the top, above the planets' own area, in the same
-    // colour so the sky has no seam. It sits at desktop level, under the bar's
-    // widgets, which the planets' window leaves uncovered.
-    Variants {
-        model: Quickshell.screens
-
-        DeskWidget {
-            id: strip
-
-            readonly property var workspace: OmniWM.workspaceOn(modelData)
-            readonly property bool empty: OmniWM.ready && workspace !== null && OmniWM.windowsOn(workspace) === 0
-
-            animate: false
-            visible: backdrop.opacity > 0
-            implicitHeight: root.barHeight
-
-            left: 0
-            right: 0
-            top: 0
-
-            Rectangle {
-                id: backdrop
-                anchors.fill: parent
-                color: Theme.palette.bg
-                opacity: root.inMode && strip.empty ? 1 : 0
-
-                Behavior on opacity {
-                    NumberAnimation {
-                        duration: root.inMode ? root.fadeIn : root.fadeOut
-                        easing.type: Easing.OutQuad
-                    }
-                }
-            }
-        }
-    }
+    // No top-bar backdrop: the desktop wallpaper shows through the whole
+    // Planets area, including the strip under the top-bar widgets.
 
     Variants {
         model: Quickshell.screens
@@ -95,6 +64,9 @@ Scope {
 
             readonly property var workspace: OmniWM.workspaceOn(modelData)
             readonly property bool empty: OmniWM.ready && workspace !== null && OmniWM.windowsOn(workspace) === 0
+            // Opaque plate colour behind each planet's label, matching the
+            // wallpaper on this screen (Theme.palette.bg until the probe runs).
+            readonly property color plate: Wallpaper.colorFor(modelData)
             readonly property real cx: width / 2
             readonly property real cy: modelData.height / 2 - root.barHeight
 
@@ -103,9 +75,11 @@ Scope {
             animate: false
             visible: view.opacity > 0
 
+            // Edge to edge so the stars cover the top bar strip too; no
+            // background means the top widgets still show over them.
             left: 0
             right: 0
-            top: root.barHeight
+            top: 0
             bottom: 0
 
             Item {
@@ -144,6 +118,36 @@ Scope {
                     fragmentShader: Qt.resolvedUrl("shaders/Planet.frag.qsb")
                 }
 
+                // Every orbit ring, below all planet plates, so late planets
+                // don't let earlier orbits' lines leak through their labels.
+                Item {
+                    anchors.fill: parent
+                    z: 0
+
+                    Repeater {
+                        model: root.open
+
+                        ShaderEffect {
+                            required property var modelData
+                            required property int index
+                            readonly property int total: root.open.length
+                            readonly property real rx: sky.width * (total > 1 ? root.innerOrbit + (root.outerOrbit - root.innerOrbit) * index / (total - 1) : (root.innerOrbit + root.outerOrbit) / 2)
+                            readonly property real ry: rx * root.tilt
+                            readonly property real w: Math.round(rx * 2 / root.dot) * root.dot
+                            readonly property real h: Math.round(ry * 2 / root.dot) * root.dot
+                            width: w
+                            height: h
+                            x: sky.cx - w / 2
+                            y: sky.cy - h / 2
+                            readonly property size cells: Qt.size(w / root.dot, h / root.dot)
+                            property color color: Theme.palette.fg
+                            opacity: 0.55
+                            property real seed: index * 5.3
+                            fragmentShader: Qt.resolvedUrl("shaders/Orbit.frag.qsb")
+                        }
+                    }
+                }
+
                 Repeater {
                     model: root.open
 
@@ -162,20 +166,7 @@ Scope {
                         readonly property real weight: Math.min(root.maxWeight, Math.sqrt(modelData.count))
 
                         anchors.fill: parent
-
-                        ShaderEffect {
-                            readonly property real w: Math.round(orbit.rx * 2 / root.dot) * root.dot
-                            readonly property real h: Math.round(orbit.ry * 2 / root.dot) * root.dot
-                            width: w
-                            height: h
-                            x: sky.cx - w / 2
-                            y: sky.cy - h / 2
-                            readonly property size cells: Qt.size(w / root.dot, h / root.dot)
-                            property color color: Theme.palette.fg
-                            opacity: 0.55
-                            property real seed: orbit.index * 5.3
-                            fragmentShader: Qt.resolvedUrl("shaders/Orbit.frag.qsb")
-                        }
+                        z: 1
 
                         // The planet, nearer ones bigger and in front.
                         Item {
@@ -209,6 +200,18 @@ Scope {
                                 property color color: Theme.palette.rose
                                 property real thickness: 3
                                 fragmentShader: Qt.resolvedUrl("shaders/Ring.frag.qsb")
+                            }
+
+                            // Opaque plate behind the label so neither the
+                            // stars nor the orbit show through. Uses `plate`,
+                            // which the shell sets to match the wallpaper.
+                            Rectangle {
+                                x: label.x - 6
+                                y: label.y - 4
+                                width: label.width + 12
+                                height: label.height + 8
+                                color: sky.plate
+                                radius: 3
                             }
 
                             Column {

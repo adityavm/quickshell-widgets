@@ -49,6 +49,10 @@ ShellRoot {
                     timeSize: numberSize
                 }
 
+                TeamsMeetings {
+                    Layout.leftMargin: 4
+                }
+
                 Battery {
                     // A widget can widen its own gaps, e.g.:
                     // Layout.leftMargin: 8

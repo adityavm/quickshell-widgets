@@ -47,12 +47,17 @@ Singleton {
     property var focusRaw: null
     // Top edge of the primary display, to turn Cocoa's y (up) into Qt's (down).
     property real cocoaTop: 0
+    // Height of the primary display's menu bar, used to correct the Y of
+    // windows that live on a non-primary display: omniwmctl's frames come
+    // out of Cocoa and, on external screens, land one menu-bar too high.
+    property real primaryMenuBar: 0
+
     // The same in Qt's coordinates, to place beside a screen's x, y.
     readonly property var focusWindow: focusRaw ? ({
             id: focusRaw.id,
             desk: focusRaw.desk,
             x: focusRaw.x,
-            y: cocoaTop - (focusRaw.y + focusRaw.height),
+            y: cocoaTop - (focusRaw.y + focusRaw.height) + (focusRaw.onPrimary ? 0 : primaryMenuBar),
             width: focusRaw.width,
             height: focusRaw.height
         }) : null
@@ -111,7 +116,8 @@ Singleton {
             x: f.frame.x,
             y: f.frame.y,
             width: f.frame.width,
-            height: f.frame.height
+            height: f.frame.height,
+            onPrimary: f.display?.isMain ?? true
         } : null;
         if (JSON.stringify(raw) === JSON.stringify(focusRaw))
             return false;
@@ -250,6 +256,7 @@ Singleton {
                 const primary = list.find(d => d.frame?.x === 0 && d.frame?.y === 0) ?? list[0];
                 const top = primary ? primary.frame.y + primary.frame.height : 0;
                 cocoaTop = top;
+                primaryMenuBar = primary?.menuBarHeight ?? 0;
                 displays = list.map(d => ({
                             id: d.id,
                             name: d.name,
