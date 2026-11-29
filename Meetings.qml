@@ -1,0 +1,151 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+// Today's meetings, merged from two sources:
+//
+//   Outlook: $HOME/Library/Group Containers/UBF8T346G9.Office/Library/
+//            Application Support/Calendar Widget/store.json — the Outlook
+//            macOS Calendar Widget's own store, kept in sync while Outlook
+//            is running. Same source the teams_meetings Übersicht widget
+//            reads; its timestamps are Mac absolute-time (seconds since
+//            2001-01-01 UTC).
+//
+//   iCal:    `icalBuddy eventsToday` — macOS Calendar via EventKit. First
+//            run pops a permission prompt on quickshell; grant it under
+//            System Settings → Privacy → Calendar.
+//
+// Each event is {start, end: ms since unix epoch, subject, source}. `events`
+// is the merged list for today, sorted by start.
+Singleton {
+    id: root
+
+    property var outlook: []
+    property var ical: []
+    property var events: []
+
+    readonly property string home: Quickshell.env("HOME")
+    readonly property string store: home + "/Library/Group Containers/UBF8T346G9.Office/Library/Application Support/Calendar Widget/store.json"
+    // NSDate reference date (2001-01-01 UTC), as unix seconds.
+    readonly property real macEpoch: Date.UTC(2001, 0, 1) / 1000
+
+    function recompute() {
+        const dayEnd = (() => {
+                const d = new Date();
+                d.setHours(23, 59, 59, 999);
+                return d.getTime();
+            })();
+        const dayStart = (() => {
+                const d = new Date();
+                d.setHours(0, 0, 0, 0);
+                return d.getTime();
+            })();
+        const seen = {};
+        const out = [];
+        for (const e of [].concat(outlook, ical)) {
+            if (!e || e.start < dayStart || e.start > dayEnd)
+                continue;
+            // Collapse the Outlook and iCal copies of the same meeting.
+            const key = Math.round(e.start / 60000) + "/" + (e.subject || "").toLowerCase().trim();
+            if (seen[key])
+                continue;
+            seen[key] = true;
+            out.push(e);
+        }
+        out.sort((a, b) => a.start - b.start);
+        root.events = out;
+    }
+
+    FileView {
+        path: root.store
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            try {
+                const data = JSON.parse(text());
+                const list = data.dayToAppointments || [];
+                const out = [];
+                // dayToAppointments is a flat [dayTs, appts[], ...] pairs.
+                for (let i = 1; i < list.length; i += 2) {
+                    for (const a of list[i] || []) {
+                        if (!a || a.isCancelled || a.isAllDay)
+                            continue;
+                        // Response 4 = declined.
+                        if (a.responseStatus === 4)
+                            continue;
+                        if (typeof a.startTime !== "number")
+                            continue;
+                        out.push({
+                            start: (a.startTime + root.macEpoch) * 1000,
+                            end: (typeof a.endTime === "number" ? a.endTime + root.macEpoch : a.startTime + root.macEpoch + 3600) * 1000,
+                            subject: ((a.subject || "") + "").trim() || "(no title)",
+                            source: "outlook"
+                        });
+                    }
+                }
+                root.outlook = out;
+                root.recompute();
+            } catch (e) {
+                console.warn("Meetings: outlook store parse failed:", e);
+            }
+        }
+    }
+
+    // icalBuddy polling. One minute is plenty: it's quick to run and events
+    // rarely change intra-minute.
+    Timer {
+        interval: 60000
+        running: true
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: ical.running = true
+    }
+
+    Process {
+        id: ical
+        // -b "" no bullet, -nc no calendar name, -npn no property names.
+        // Default output per event is two lines: the title, then an indented
+        // time line like "    today at 10:00 - 11:00".
+        command: ["/opt/homebrew/bin/icalBuddy", "-b", "", "-nc", "-npn", "-ea", "-eed", "eventsToday"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    const out = [];
+                    const lines = text.split("\n");
+                    const today = new Date();
+                    const timeRe = /(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?/;
+                    let pendingTitle = null;
+                    for (const raw of lines) {
+                        const line = raw.replace(/\s+$/, "");
+                        if (!line.trim()) {
+                            pendingTitle = null;
+                            continue;
+                        }
+                        const m = line.match(timeRe);
+                        // A time line is indented (icalBuddy's default).
+                        const indented = /^\s/.test(raw);
+                        if (m && indented && pendingTitle) {
+                            const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
+                            const end = m[3] !== undefined ? new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(m[3], 10), parseInt(m[4], 10), 0, 0) : new Date(start.getTime() + 3600 * 1000);
+                            out.push({
+                                start: start.getTime(),
+                                end: end.getTime(),
+                                subject: pendingTitle.trim(),
+                                source: "ical"
+                            });
+                            pendingTitle = null;
+                        } else if (!indented) {
+                            pendingTitle = line.trim();
+                        }
+                    }
+                    root.ical = out;
+                    root.recompute();
+                } catch (e) {
+                    console.warn("Meetings: icalBuddy parse failed:", e);
+                }
+            }
+        }
+    }
+}

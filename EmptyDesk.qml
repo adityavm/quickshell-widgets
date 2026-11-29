@@ -25,6 +25,23 @@ Scope {
     property string captionFont: Theme.mono
     property int captionSize: 12
 
+    // The desk starts as just a numeral and caption. After this long (ms)
+    // visible, it expands: the numeral shrinks and slides left, the caption
+    // fades out, and two columns appear in the centre — today's meetings and
+    // the last few tasks tracked with `tt`.
+    property int expandAfter: 5000
+    property int expandDuration: 500
+    // When expanded, the numeral's ink-height multiplier and the gap it
+    // keeps from the left edge of the centre columns (share of screen width).
+    property real expandedNumeralFactor: 0.45
+    property real expandedNumeralGap: 0.04
+    // Maximum rows per centre column, and how wide each column's text line is
+    // allowed to grow before eliding (share of screen width).
+    property int columnRows: 6
+    property real columnWidth: 0.22
+    // Gap between TODAY and RECENT columns, in points.
+    property real columnGap: 20
+
     // The sand: how much of the screen's height it covers, and DotField's
     // settings (lattice pitch, dot size, pointer reach, shove, settle time).
     property bool sand: true
@@ -64,12 +81,18 @@ Scope {
             visible: empty
             animate: false
 
-            // Full width, from the numeral's top down to the bottom edge.
-            readonly property real numeralTop: (modelData.height - numeral.implicitHeight) / 2
+            // Window height is reserved from the full-size numeral so it
+            // doesn't jump when the numeral shrinks on expand.
+            readonly property real reservedHeight: modelData.height * root.scale
+            readonly property real numeralTop: (modelData.height - reservedHeight) / 2
             left: 0
             right: 0
             top: numeralTop
             bottom: 0
+
+            // Always expanded: small numeral on the left and the two centre
+            // columns, with no initial large-numeral phase.
+            readonly property bool expanded: true
 
             onVisibleChanged: {
                 CursorUse.want(desk, visible && root.sand);
@@ -118,11 +141,22 @@ Scope {
                     seed: (desk.workspace?.number ?? 0) * 7.1
                 }
 
+                component CaptionLine: Text {
+                    renderType: Text.NativeRendering
+                    font.family: root.captionFont
+                    font.pixelSize: root.captionSize
+                    font.letterSpacing: 1
+                    font.capitalization: Font.AllUppercase
+                }
+
                 DitheredText {
                     id: numeral
-                    x: (parent.width - implicitWidth) / 2
+                    // Centred while small; sitting just left of the centre
+                    // columns while expanded. Behavior animates the slide.
+                    x: desk.expanded ? columns.x - implicitWidth - desk.modelData.width * root.expandedNumeralGap : (parent.width - implicitWidth) / 2
+                    y: (desk.reservedHeight - implicitHeight) / 2
                     text: desk.workspace ? String(desk.workspace.number) : ""
-                    glyphHeight: desk.modelData.height * root.scale
+                    glyphHeight: desk.modelData.height * root.scale * (desk.expanded ? root.expandedNumeralFactor : 1)
                     fontFamily: root.fontFamily
                     color: Theme.palette.fg
                     dot: root.dot
@@ -130,30 +164,119 @@ Scope {
                     grain: root.grain
                     // Each desk gets its own mottling.
                     seed: (desk.workspace?.number ?? 0) * 13.37
+
+                    Behavior on x {
+                        NumberAnimation {
+                            duration: root.expandDuration
+                            easing.type: Easing.InOutQuad
+                        }
+                    }
+                    Behavior on glyphHeight {
+                        NumberAnimation {
+                            duration: root.expandDuration
+                            easing.type: Easing.InOutQuad
+                        }
+                    }
+                    Behavior on y {
+                        NumberAnimation {
+                            duration: root.expandDuration
+                            easing.type: Easing.InOutQuad
+                        }
+                    }
                 }
 
-                // Off the numeral's right side, level with its middle.
-                Column {
-                    id: caption
-                    x: numeral.x + numeral.width + desk.modelData.width * root.captionGap
-                    y: (numeral.height - height) / 2
-                    spacing: 4
+                // The two centre columns: today's meetings on the left, the
+                // last tt-tracked tasks on the right. Visible only once the
+                // desk has been idle long enough to expand.
+                Row {
+                    id: columns
+                    y: (desk.reservedHeight - height) / 2
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    spacing: root.columnGap
+                    opacity: desk.expanded ? 1 : 0
+                    visible: opacity > 0
 
-                    component Line: Text {
-                        renderType: Text.NativeRendering
-                        font.family: root.captionFont
-                        font.pixelSize: root.captionSize
-                        font.letterSpacing: 1
-                        font.capitalization: Font.AllUppercase
+                    Behavior on opacity {
+                        NumberAnimation {
+                            duration: root.expandDuration
+                            easing.type: Easing.InQuad
+                        }
                     }
 
-                    Line {
-                        text: desk.workspace ? root.title(desk.workspace) : ""
-                        color: Theme.palette.fg
+                    readonly property real colW: desk.modelData.width * root.columnWidth
+
+                    Column {
+                        width: columns.colW
+                        spacing: 8
+
+                        CaptionLine {
+                            text: "today"
+                            color: Theme.palette.muted
+                        }
+
+                        Repeater {
+                            model: Meetings.events.slice(0, root.columnRows)
+                            delegate: Row {
+                                spacing: 10
+                                required property var modelData
+                                readonly property bool past: !!(modelData && modelData.end && modelData.end < Date.now())
+                                readonly property bool now: !!(modelData && modelData.start <= Date.now() && modelData.end > Date.now())
+                                CaptionLine {
+                                    text: parent.modelData ? Qt.formatTime(new Date(parent.modelData.start), "HH:mm") : ""
+                                    color: parent.past ? Theme.palette.muted : parent.now ? Theme.palette.rose : Theme.palette.fg1
+                                }
+                                CaptionLine {
+                                    text: parent.modelData ? (parent.modelData.subject || "") : ""
+                                    color: parent.past ? Theme.palette.muted : Theme.palette.fg
+                                    font.capitalization: Font.MixedCase
+                                    width: columns.colW - 70
+                                    elide: Text.ElideRight
+                                }
+                            }
+                        }
+
+                        CaptionLine {
+                            text: "no meetings"
+                            color: Theme.palette.muted
+                            visible: Meetings.events.length === 0
+                        }
                     }
-                    Line {
-                        text: desk.workspace && desk.empty ? root.subtitle(desk.workspace) : ""
-                        color: Theme.palette.muted
+
+                    Column {
+                        width: columns.colW
+                        spacing: 8
+
+                        CaptionLine {
+                            text: "recent"
+                            color: Theme.palette.muted
+                        }
+
+                        Repeater {
+                            model: TtTasks.tasks
+                            delegate: Column {
+                                id: taskItem
+                                spacing: 2
+                                required property var modelData
+                                CaptionLine {
+                                    text: taskItem.modelData ? (taskItem.modelData.task || "") : ""
+                                    color: Theme.palette.fg
+                                }
+                                CaptionLine {
+                                    text: taskItem.modelData ? (taskItem.modelData.note || "") : ""
+                                    color: Theme.palette.muted
+                                    font.capitalization: Font.MixedCase
+                                    font.pixelSize: root.captionSize - 1
+                                    width: columns.colW
+                                    elide: Text.ElideRight
+                                }
+                            }
+                        }
+
+                        CaptionLine {
+                            text: "no recent tasks"
+                            color: Theme.palette.muted
+                            visible: TtTasks.tasks.length === 0
+                        }
                     }
                 }
             }

@@ -18,14 +18,14 @@ Scope {
 
     property real dot: 2
     property string font: Theme.mono
-    property int fontSize: 12
+    property int fontSize: 10
     // Planet diameter, as a share of the screen's width, before perspective.
-    property real planetSize: 0.05
+    property real planetSize: 0.04
     // Largest a planet grows, as a multiple of a one-window planet's diameter.
     property real maxWeight: 2.5
     // The innermost and outermost orbits' half-widths, as shares of the width.
-    property real innerOrbit: 0.09
-    property real outerOrbit: 0.24
+    property real innerOrbit: 0.072
+    property real outerOrbit: 0.192
     // Orbit height as a share of its width.
     property real tilt: 0.42
     // Seconds for the innermost orbit's lap; each further one takes longer.
@@ -120,10 +120,7 @@ Scope {
                     }
                 }
 
-                Rectangle {
-                    anchors.fill: parent
-                    color: Theme.palette.bg
-                }
+                // No background: the desktop wallpaper shows through.
 
                 ShaderEffect {
                     anchors.fill: parent
@@ -136,7 +133,7 @@ Scope {
 
                 // The centre.
                 ShaderEffect {
-                    readonly property real size: Math.round(sky.width * 0.008 / root.dot) * root.dot
+                    readonly property real size: Math.round(sky.width * 0.0064 / root.dot) * root.dot
                     width: size
                     height: size
                     x: sky.cx - size / 2
