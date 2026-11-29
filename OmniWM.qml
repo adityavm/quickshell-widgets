@@ -33,6 +33,8 @@ Singleton {
     property var windowCounts: ({})
     // Lower-cased app name -> how many windows it has, on any workspace.
     property var appCounts: ({})
+    // Lower-cased app name -> the name as the app gives it, for the same apps.
+    property var appNames: ({})
     // Workspace id -> workspace, for every one mentioned so far.
     property var workspaces: ({})
     // Display id -> its workspaces, by number, empty ones included.
@@ -174,10 +176,14 @@ Singleton {
             {
                 const counts = {};
                 const apps = {};
+                const names = {};
                 for (const window of payload.windows ?? []) {
-                    const app = String(window.app?.name ?? window.appName ?? "").toLowerCase();
-                    if (app && !window.isScratchpad)
+                    const real = String(window.app?.name ?? window.appName ?? "");
+                    const app = real.toLowerCase();
+                    if (app && !window.isScratchpad) {
                         apps[app] = (apps[app] ?? 0) + 1;
+                        names[app] = real;
+                    }
                     if (window.isScratchpad || !window.workspace)
                         continue;
                     counts[window.workspace.id] = (counts[window.workspace.id] ?? 0) + 1;
@@ -187,6 +193,8 @@ Singleton {
                 // alone unless a count actually moved.
                 if (!ready || JSON.stringify(counts) !== JSON.stringify(windowCounts))
                     windowCounts = counts;
+                if (JSON.stringify(names) !== JSON.stringify(appNames))
+                    appNames = names;
                 if (JSON.stringify(apps) !== JSON.stringify(appCounts))
                     appCounts = apps;
                 if (setFocus(payload.windows ?? []))

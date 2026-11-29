@@ -13,7 +13,7 @@ out the same way: against the screen's full frame, at desktop level, click-throu
 | `Battery` | A five-pip battery meter that glows while charging, its head pip red below 10%; hidden on a machine without a battery |
 | `Mode` | The [skhd](https://github.com/asmvik/skhd) mode's icon in a small tile left of the notch, in any mode but the default |
 | `WorkspaceOverlay` | In move mode, each display's workspaces in its middle: the active one large and bright, the rest small and muted. Fades out on leaving the mode |
-| `Planets` | In named mode, on an empty desk: the apps bound in named mode that have windows open, as dithered planets (bigger with more windows) on slowly drifting dotted orbits. Key and window count beside each; hover outlines one in a dithered rose ring, click switches to it |
+| `Planets` | In named mode, on an empty desk: every app with windows open, as dithered planets (bigger with more windows) on slowly drifting dotted orbits. Key and window count beside each; hover outlines one in a dithered rose ring, click switches to it. Apps with no key of their own get a temporary number, 1 to 9, to press (see below) |
 | `EmptyDesk` | On a workspace with no windows: its number, large and dithered, with a caption, over dunes of dots that scatter like sand under the pointer |
 
 Widgets sit in stacks along the top: `Workspaces` in a `LeftStack` (laid out
@@ -88,6 +88,21 @@ from `~/.skhdrc`. Each mode declaration should write its own code to the file:
 The file is watched with kqueue, so a mode change shows within a few
 milliseconds.
 
+### Numbers in named mode
+
+Open apps with no `named < <key> : open …` binding get a number, 1 to 9, while
+named mode lasts (`NamedNumbers.qml`): taken when the mode is entered, or when
+the app opens during it, and given up when the mode is left, which switching to
+an app (by key, number or click) does. The numbers are written to
+`~/.cache/quickshell-named-numbers`, and skhd runs `named-number.sh` for the
+digit:
+
+```
+named < 1 : ~/.config/quickshell/desk/named-number.sh 1
+…
+named < 9 : ~/.config/quickshell/desk/named-number.sh 9
+```
+
 ## Shaders
 
 The dithered numeral (`Dither.frag`), the sand (`Sand.frag`) and the
@@ -114,7 +129,8 @@ taken out. "Cost" is the difference.
 | `FocusRing` | A window focused, default mode, nothing moving | ≈ +1.0 to +1.4% (3.1% without, 4.1 to 4.5% with) | ≈ +100 to +130 MB (68 MB without, 167 to 199 MB with); not reduced, it is mostly the full-screen windows | A 120 ms shimmer tick, a 400 ms `omniwmctl query` of the focused window, a full-screen window per display | 2026-11-29 |
 | `FocusRing` | Focus moved every second, so the dots are always in flight | ≈ 38% total (63% before halving the dots and capping repaints at 30 per second), ≈ 340 MB | | Only while the dots fly (about 1 s per move) | 2026-11-29 |
 | `FocusRing` | Backdrop sampling (`wallpaper-luma.sh`) | 0.6 s, once an hour and after a light/dark switch | | No | 2026-11-29 |
-| `Workspaces`, `DateTime`, `Battery`, `Mode`, `WorkspaceOverlay`, `Planets`, `EmptyDesk` | | not measured yet | | | |
+| `Planets` | Named mode on an empty desk, 3 planets (2 named apps and 1 numbered) | not separable from the shell's 4.4% (4.5% with 2 planets); the default mode, same windows, was 4.0% | ≈ 146 MB (178 MB in the default mode) | A 100 ms clock tick while the planets show | 2026-11-29 |
+| `Workspaces`, `DateTime`, `Battery`, `Mode`, `WorkspaceOverlay`, `EmptyDesk` | | not measured yet | | | |
 
 The shell as a whole, in named mode on an empty desk, was 4.5% CPU and 166 MB.
 To fill in a row: measure with the widget in, then out, in each state it

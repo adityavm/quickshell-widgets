@@ -3,8 +3,8 @@ import Quickshell
 import Quickshell.Wayland
 
 // In named mode, on a display whose desk is empty (where EmptyDesk would show
-// its numeral): the open apps from named mode's key bindings as dithered
-// planets, each on its own dotted orbit around the centre, drifting very
+// its numeral): every open app as a dithered planet (the apps in named mode's
+// key bindings, then the rest, which get a number to press), each on its own dotted orbit around the centre, drifting very
 // slowly. Each is labelled with its key and its window count. Hover lights one
 // up in orange; clicking it switches to that app.
 //
@@ -39,10 +39,17 @@ Scope {
     property real clock: 0
     readonly property double epoch: Date.now()
 
-    // Named apps with windows open, in the order of the key bindings.
+    // Every app with windows open: first the named ones, in the order of the key
+    // bindings, then the rest by name. Those the keys do not reach carry the
+    // temporary number they were given in named mode (if any are left).
     readonly property var open: NamedApps.apps.map(app => Object.assign({
                 count: NamedApps.windowsOf(app, OmniWM.appCounts)
-            }, app)).filter(app => app.count > 0)
+            }, app)).filter(app => app.count > 0).concat(NamedNumbers.others.map(app => ({
+                    key: NamedNumbers.numberOf(app.name),
+                    name: app.name,
+                    target: app.name,
+                    count: app.count
+                })))
 
     // The strip along the top, above the planets' own area, in the same
     // colour so the sky has no seam. It sits at desktop level, under the bar's
