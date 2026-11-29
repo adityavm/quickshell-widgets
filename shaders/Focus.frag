@@ -47,9 +47,9 @@ vec2 shimmer(vec2 c, vec4 rect) {
     if (d < 0.0 || d > 10.0 - cell * 0.5) return vec2(0.0);
     float s = along(c - rect.xy, rect.zw);
     float flow = 0.42 + 0.34 * sin(s * 0.021 - time * 1.9) + 0.2 * sin(s * 0.057 + time * 1.1);
-    // The ring is 5 points thick; d is measured at a dot's centre, so allow
-    // for the dot's own half width.
-    float ring = d > 5.0 - cell * 0.5 ? 0.0 : flow * exp(-d / 3.3);
+    // The ring is 3 to 4 dots thick, whatever the dot's size; d is measured at
+    // a dot's centre, so allow for the dot's own half width.
+    float ring = d > 3.0 * cell ? 0.0 : flow * exp(-d / (2.0 * cell));
     float halo = glow * 0.5 * flow * (0.8 + 0.2 * sin(time * 1.3)) * exp(-d / 5.0);
     return vec2(ring, halo);
 }

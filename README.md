@@ -127,6 +127,7 @@ taken out. "Cost" is the difference.
 | Widget | State measured | CPU cost | Memory cost | Runs all the time | Measured |
 |---|---|---|---|---|---|
 | `FocusRing` | A window focused, default mode, nothing moving | ≈ +1.0 to +1.4% (3.1% without, 4.1 to 4.5% with) | ≈ +100 to +130 MB (68 MB without, 167 to 199 MB with); not reduced, it is mostly the full-screen windows | A 120 ms shimmer tick, a 400 ms `omniwmctl query` of the focused window, a full-screen window per display | 2026-11-29 |
+| `FocusRing` | Fixed 1.68 pt dots on every display (the SAMSUNG, 3008 pt wide, got 3.3 pt dots before), ring 3 to 4 dots (about 5 pt); two displays (built-in and 3008 × 1692), a window focused, nothing moving | shell 5.5% with, 5.3% before (+0.2%) | shell 623 MB with, 582 MB before (+≈40 MB: the wider display has about 1800 columns, not 900) | as the first row | 2026-11-29 |
 | `FocusRing` | Focus moved every second, so the dots are always in flight | ≈ 38% total (63% before halving the dots and capping repaints at 30 per second), ≈ 340 MB | | Only while the dots fly (about 1 s per move) | 2026-11-29 |
 | `FocusRing` | Backdrop sampling (`wallpaper-luma.sh`) | 0.6 s, once an hour and after a light/dark switch | | No | 2026-11-29 |
 | `Planets` | Named mode on an empty desk, 3 planets (2 named apps and 1 numbered) | not separable from the shell's 4.4% (4.5% with 2 planets); the default mode, same windows, was 4.0% | ≈ 146 MB (178 MB in the default mode) | A 100 ms clock tick while the planets show | 2026-11-29 |

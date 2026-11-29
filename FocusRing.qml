@@ -11,8 +11,9 @@ import Quickshell.Wayland
 Scope {
     id: root
 
-    // Dots across a screen; their size follows from the screen's width.
-    property int cols: 900
+    // A dot's size in points, the same on every display (the built-in's 1512
+    // points over 900 columns), so a wider screen gets more dots, not bigger ones.
+    property real dotSize: 1.68
     // Corner radius of the windows, in points.
     property real corner: 10
     // Whether dots in flight cross over the windows (seg6's way) or stay behind them.
@@ -50,8 +51,9 @@ Scope {
             id: display
             required property var modelData
 
-            readonly property real dot: display.modelData.width / root.cols
-            readonly property int rows: Math.max(1, Math.round(root.cols * display.modelData.height / Math.max(1, display.modelData.width)))
+            readonly property real dot: root.dotSize
+            readonly property int cols: Math.max(1, Math.ceil(display.modelData.width / root.dotSize))
+            readonly property int rows: Math.max(1, Math.ceil(display.modelData.height / root.dotSize))
 
             // The wallpaper here as a coarse map; the shader picks light or dark dot by dot.
             readonly property string behindMap: Backdrop.imageOf(display.modelData)
@@ -110,7 +112,7 @@ Scope {
                 // One pixel each, on a canvas as coarse as the grid.
                 Canvas {
                     id: flock
-                    width: root.cols
+                    width: display.cols
                     height: display.rows
                     transformOrigin: Item.TopLeft
                     scale: display.dot
