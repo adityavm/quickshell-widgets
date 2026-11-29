@@ -28,6 +28,9 @@ Row {
     property int secondaryTimeWeight: Font.DemiBold
     // Size of the local time (the second zone's is 12).
     property int timeSize: 18
+    // Vertical nudge for clock digits, so a pixel font whose glyphs sit high
+    // in the line box lines up optically with the label text beside them.
+    property real clockOffsetY: 2
 
     readonly property var local: fields(now, [0, 0])
     readonly property var other: fields(now, offset)
@@ -114,10 +117,11 @@ Row {
         }
         Clock {
             anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: view.clockOffsetY
             hours: view.other.hours
             mins: view.other.mins
             size: 12
-            color: view.fg2
+            color: view.fg1
             weight: view.secondaryTimeWeight
         }
     }
@@ -145,6 +149,7 @@ Row {
         }
         Clock {
             anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: view.clockOffsetY
             hours: view.local.hours
             mins: view.local.mins
             size: view.timeSize

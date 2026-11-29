@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 
 // Port of teams_meetings.jsx: a tiny top-bar badge with Outlook's count of
@@ -14,7 +15,9 @@ Item {
     id: root
 
     property string font: Theme.mono
-    property int fontSize: 12
+    // Numerals (count, time chip) use the pixel font.
+    property string numberFont: Theme.numeral
+    property int fontSize: 11
 
     readonly property int count: Meetings.outlookUpcomingCount
     readonly property bool inMeeting: Meetings.outlookInMeeting
@@ -43,7 +46,7 @@ Item {
         visible: root.inMeeting
     }
 
-    Row {
+    RowLayout {
         id: pill
         anchors.centerIn: parent
         spacing: 3
@@ -51,7 +54,7 @@ Item {
         // Nerd-Font calendar glyph.
         Text {
             id: icon
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.alignment: Qt.AlignVCenter
             text: "\uf073"
             renderType: Text.NativeRendering
             font.family: root.font
@@ -61,9 +64,9 @@ Item {
 
         Text {
             id: label
-            anchors.verticalCenter: parent.verticalCenter
+            Layout.alignment: Qt.AlignVCenter
             renderType: Text.NativeRendering
-            font.family: root.font
+            font.family: root.errored || root.stale ? root.font : root.numberFont
             font.pixelSize: root.fontSize
             font.features: { "tnum": 1 }
             text: root.errored ? "cal?" : root.stale ? "?" : String(root.count || 0)
@@ -73,10 +76,10 @@ Item {
         // The upcoming start-time chip.
         Rectangle {
             visible: root.nextTime !== "" && !root.inMeeting
-            width: nextText.implicitWidth + 10
-            height: 16
+            Layout.alignment: Qt.AlignVCenter
+            Layout.preferredWidth: nextText.implicitWidth + 10
+            Layout.preferredHeight: 16
             radius: 4
-            anchors.verticalCenter: parent.verticalCenter
             color: Qt.rgba(1, 1, 1, 0.08)
 
             Text {
@@ -84,8 +87,8 @@ Item {
                 anchors.centerIn: parent
                 text: root.nextTime
                 renderType: Text.NativeRendering
-                font.family: root.font
-                font.pixelSize: root.fontSize - 1
+                font.family: root.numberFont
+                font.pixelSize: root.fontSize
                 color: root.soon ? Theme.palette.rose : Theme.palette.fg1
             }
         }

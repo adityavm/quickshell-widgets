@@ -30,7 +30,8 @@ ShellRoot {
                 // This display's workspaces, the one showing underlined.
                 Workspaces {
                     screen: left.screen
-                    fontSize: numberSize
+                    fontFamily: Theme.numeral
+                    fontSize: numberSize - 1
                 }
             }
 
@@ -46,6 +47,7 @@ ShellRoot {
                 DateTime {
                     // Delhi, from Sydney during daylight saving; [-4, -30] the rest of the year.
                     offset: [-5, -30]
+                    numberFont: Theme.numeral
                     timeSize: numberSize
                 }
 

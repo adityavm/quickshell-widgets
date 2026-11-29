@@ -48,7 +48,7 @@ Scope {
                 opacity: root.inMode ? 1 : 0
                 workspaces: overlay.workspaces
                 selected: OmniWM.workspaceOn(overlay.modelData)
-                fontFamily: Theme.serif
+                fontFamily: Theme.numeral
                 selectedSize: root.selectedSize
                 otherSize: root.otherSize
                 spacing: root.spacing
