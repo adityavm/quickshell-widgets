@@ -14,8 +14,13 @@ Singleton {
     readonly property bool dark: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark
     property string name: "rosepine"
     readonly property var palette: (palettes[name] ?? palettes.rosepine)[dark ? "dark" : "light"]
-    // The serif the widgets share: the empty desk's numeral, workspace numbers.
+    // The three families the widgets share. `mono` is a fallback chain, for
+    // `font.families`; the others are one family each.
     property string serif: "Baskerville"
+    property string sans: Qt.application.font.family
+    readonly property var monoChain: ["Commit Mono Nerd Font", "CommitMono Nerd Font", "Commit Mono", "CommitMono"]
+    // The first of the chain that is installed (the chain's own first, if none).
+    readonly property string mono: monoChain.find(f => Qt.fontFamilies().indexOf(f) >= 0) ?? monoChain[0]
 
     readonly property var palettes: ({
             rosepine: {

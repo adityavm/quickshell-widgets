@@ -32,9 +32,10 @@ display.
   `EmptyDesk`.
 - skhd writing its mode to `~/.skhd_mode`, for `Mode` and `WorkspaceOverlay`
   (see below).
-- Fonts: Baskerville (the numbers: workspaces, times, the empty desk's
-  numeral; shipped with macOS) and DankMono Nerd Font (the empty desk's
-  caption). The rest is the system font. All can be changed.
+- Fonts, set in `Theme.qml`: Baskerville (serif: the numbers, the workspaces,
+  times and the empty desk's numeral), Commit Mono Nerd Font (mono, falling
+  back to CommitMono Nerd Font, Commit Mono, CommitMono: the captions and the
+  planets' labels) and the system font (sans: the rest).
 
 ## Install
 

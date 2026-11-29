@@ -65,7 +65,7 @@ ShellRoot {
 
     // The workspace's number, while it has no windows.
     EmptyDesk {
-        fontFamily: "Baskerville"
+        fontFamily: Theme.serif
         scale: 0.62
     }
 

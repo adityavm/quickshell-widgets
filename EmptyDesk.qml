@@ -22,7 +22,7 @@ Scope {
     property real grain: 0.55
     // Space between the numeral and its caption, as a share of screen width.
     property real captionGap: 0.06
-    property string captionFont: "DankMono Nerd Font"
+    property string captionFont: Theme.mono
     property int captionSize: 12
 
     // The sand: how much of the screen's height it covers, and DotField's

@@ -10,7 +10,7 @@ Item {
     property var workspaces: []
     property var selected: null
 
-    property string fontFamily: "Baskerville"
+    property string fontFamily: Theme.serif
     property real selectedSize: 72
     property real otherSize: 30
     property real spacing: 28

@@ -9,7 +9,7 @@ Item {
     id: root
 
     property string text: ""
-    property string fontFamily: "Baskerville"
+    property string fontFamily: Theme.serif
     property int fontWeight: Font.Normal
     // Height of the ink, in points.
     property real glyphHeight: 400

@@ -16,7 +16,7 @@ Item {
     property color mutedColor: "gray"
     property color underlineColor: "red"
 
-    property string fontFamily: "Baskerville"
+    property string fontFamily: Theme.serif
     property int fontSize: 16
     property real spacing: 12
     // The underline is dithered: rows of square dots in a checkerboard. Its

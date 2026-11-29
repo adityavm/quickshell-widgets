@@ -18,9 +18,9 @@ Row {
 
     // `"system-ui"` in the CSS: WebKit takes it as the system font (SF), quotes
     // and all, so DankMono after it is never used.
-    property string labelFont: Qt.application.font.family
+    property string labelFont: Theme.sans
     // The serif for the times.
-    property string numberFont: "Baskerville"
+    property string numberFont: Theme.serif
     property int labelWeight: Font.DemiBold
     property int timeWeight: Font.Normal
     // Baskerville has a SemiBold, which CommitMono (installed only as Regular

@@ -17,7 +17,7 @@ Scope {
     readonly property bool inMode: SkhdMode.isActive("named")
 
     property real dot: 2
-    property string font: "DankMono Nerd Font"
+    property string font: Theme.mono
     property int fontSize: 12
     // Planet diameter, as a share of the screen's width, before perspective.
     property real planetSize: 0.05
