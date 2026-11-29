@@ -17,7 +17,6 @@ Scope {
     property real corner: 10
     // Whether dots in flight cross over the windows (seg6's way) or stay behind them.
     property bool flyAbove: false
-    // The dots' colour: the theme's love (red) in any skhd mode but the default.
     // 1 in any mode but the default, where the ring glows. Eased between the two.
     readonly property bool moded: SkhdMode.name !== "" && SkhdMode.name !== "default"
     property real glow: moded ? 1 : 0
@@ -26,7 +25,23 @@ Scope {
             duration: 300
         }
     }
-    readonly property color ink: SkhdMode.name !== "" && SkhdMode.name !== "default" ? Theme.palette.red : Theme.palette.fg
+    // Below this brightness behind a dot it is drawn light, above it dark.
+    property real lightBelow: 0.5
+    // Light and dark: the theme's text colours.
+    readonly property color inkLight: (Theme.palettes[Theme.name] ?? Theme.palettes.rosepine).dark.fg
+    readonly property color inkDark: (Theme.palettes[Theme.name] ?? Theme.palettes.rosepine).light.fg
+    // The theme's love (red) in any skhd mode but the default.
+    readonly property color modeInk: Theme.palette.red
+    // A flying dot's colour at a point on a screen: the opposite of the wallpaper
+    // there (Backdrop reads it), or the mode's.
+    function inkAt(screen: var, x: real, y: real): color {
+        if (moded)
+            return modeInk;
+        const behind = Backdrop.lumaAt(screen, x, y);
+        if (behind === null)
+            return Theme.palette.fg;
+        return behind < lightBelow ? inkLight : inkDark;
+    }
 
     Variants {
         model: Quickshell.screens
@@ -37,6 +52,9 @@ Scope {
 
             readonly property real dot: display.modelData.width / root.cols
             readonly property int rows: Math.max(1, Math.round(root.cols * display.modelData.height / Math.max(1, display.modelData.width)))
+
+            // The wallpaper here as a coarse map; the shader picks light or dark dot by dot.
+            readonly property string behindMap: Backdrop.imageOf(display.modelData)
 
             function here(r: rect): vector4d {
                 return Qt.vector4d(r.x - display.modelData.x, r.y - display.modelData.y, r.width, r.height);
@@ -51,6 +69,14 @@ Scope {
                 // Nothing to draw: let the port release the surface.
                 visible: FocusState.lit
 
+                Image {
+                    id: behindImage
+                    source: display.behindMap
+                    visible: false
+                    smooth: true
+                    cache: false
+                }
+
                 ShaderEffect {
                     anchors.fill: parent
                     property real time: FocusState.time
@@ -62,7 +88,12 @@ Scope {
                     property size size: Qt.size(width, height)
                     property vector4d now: display.here(FocusState.now)
                     property vector4d was: display.here(FocusState.was)
-                    property color ink: root.ink
+                    property color ink: root.moded ? root.modeInk : Theme.palette.fg
+                    property color inkLight: root.inkLight
+                    property color inkDark: root.inkDark
+                    property real adapt: !root.moded && display.behindMap !== "" ? 1 : 0
+                    property real lightBelow: root.lightBelow
+                    property var behind: behindImage
                     fragmentShader: Qt.resolvedUrl("shaders/Focus.frag.qsb")
                 }
             }
@@ -84,10 +115,17 @@ Scope {
                     transformOrigin: Item.TopLeft
                     scale: display.dot
                     smooth: false
+                    // Repainted at most about 30 times a second: the dots move a few
+                    // points a frame, so more frames cost much and show little.
+                    property double lastPaint: 0
                     Connections {
                         target: FocusState
                         function onTravelChanged() {
-                            flock.requestPaint();
+                            const now = Date.now();
+                            if (now - flock.lastPaint >= 33) {
+                                flock.lastPaint = now;
+                                flock.requestPaint();
+                            }
                         }
                         function onBirdsChanged() {
                             flock.requestPaint();
@@ -98,7 +136,7 @@ Scope {
                         ctx.reset();
                         if (!FocusState.flying)
                             return;
-                        ctx.fillStyle = root.ink;
+                        let last = "";
                         const k = FocusState.travel, dot = display.dot, ox = display.modelData.x, oy = display.modelData.y;
                         const settling = FocusState.doing === "flock" ? 0.72 : 0.5;
                         for (const bird of FocusState.birds) {
@@ -115,6 +153,9 @@ Scope {
                             const dx = bird.to[0] - bird.from[0], dy = bird.to[1] - bird.from[1];
                             const len = Math.hypot(dx, dy) || 1, arc = Math.sin(e * Math.PI) * bird.bend;
                             const x = bird.from[0] + dx * e - dy / len * arc - ox, y = bird.from[1] + dy * e + dx / len * arc - oy;
+                            const ink = root.inkAt(display.modelData, x + ox, y + oy).toString();
+                            if (ink !== last)
+                                ctx.fillStyle = last = ink;
                             ctx.fillRect(Math.floor(x / dot), Math.floor(y / dot), 1, 1);
                         }
                     }

@@ -72,7 +72,7 @@ QtObject {
         const nx = clamp(ax, b.x, b.x + b.width), ny = clamp(ay, b.y, b.y + b.height);
         const sa = whereOn(ax, ay, a), sb = whereOn(nx, ny, b);
         const ra = 2 * (a.width + a.height), rb = 2 * (b.width + b.height);
-        const count = 620, list = [];
+        const count = 320, list = [];
         let far = 1;
         for (let i = 0; i < count; i++) {
             const u = i / count - 0.5;
@@ -95,7 +95,7 @@ QtObject {
     }
     // Dots from the air around a window, each with where it lands on its edge.
     function gatherOn(b: rect): void {
-        const round = 2 * (b.width + b.height), count = 520, list = [];
+        const round = 2 * (b.width + b.height), count = 260, list = [];
         for (let i = 0; i < count; i++) {
             const s = i / count * round;
             list.push({

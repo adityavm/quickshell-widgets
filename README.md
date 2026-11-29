@@ -101,9 +101,30 @@ for s in Dither Sand Dots Focus; do qsb --glsl 150 --msl 12 -o shaders/$s.frag.q
 launchctl kickstart -k gui/$(id -u)/com.user.quickshell-desk
 ```
 
+## Performance
+
+Every widget is performance checked when it is added or changed (see
+`AGENTS.md`), and its row here updated. Numbers are the shell's own process,
+from `top -l 2 -s 12 -pid <pid> -stats cpu,mem` (the second sample, a 12 s
+average), on one 1512 × 982 display, with the widget in `shell.qml` and then
+taken out. "Cost" is the difference.
+
+| Widget | State measured | CPU cost | Memory cost | Runs all the time | Measured |
+|---|---|---|---|---|---|
+| `FocusRing` | A window focused, default mode, nothing moving | ≈ +1.0 to +1.4% (3.1% without, 4.1 to 4.5% with) | ≈ +100 to +130 MB (68 MB without, 167 to 199 MB with); not reduced, it is mostly the full-screen windows | A 120 ms shimmer tick, a 400 ms `omniwmctl query` of the focused window, a full-screen window per display | 2026-11-29 |
+| `FocusRing` | Focus moved every second, so the dots are always in flight | ≈ 38% total (63% before halving the dots and capping repaints at 30 per second), ≈ 340 MB | | Only while the dots fly (about 1 s per move) | 2026-11-29 |
+| `FocusRing` | Backdrop sampling (`wallpaper-luma.sh`) | 0.6 s, once an hour and after a light/dark switch | | No | 2026-11-29 |
+| `Workspaces`, `DateTime`, `Battery`, `Mode`, `WorkspaceOverlay`, `Planets`, `EmptyDesk` | | not measured yet | | | |
+
+The shell as a whole, in named mode on an empty desk, was 4.5% CPU and 166 MB.
+To fill in a row: measure with the widget in, then out, in each state it
+behaves differently in.
+
 ## Resource use
 
-Nothing polls. OmniWM and skhd changes are pushed (`omniwmctl subscribe`, a
-kqueue file watch), the battery comes from IOKit notifications, the clock ticks
-on the minute, and the pointer is only followed while a widget needs it. Idle,
-the shell sits at well under 1% CPU.
+Mostly events rather than polling. OmniWM and skhd changes are pushed
+(`omniwmctl subscribe`, a kqueue file watch), the battery comes from IOKit
+notifications, the clock ticks on the minute, and the pointer is only followed
+while a widget needs it. The exception is `FocusRing`: OmniWM sends no event
+when a window is resized, so while a window is focused the focused window's
+frame is asked for every 400 ms. See the table above for what that costs.

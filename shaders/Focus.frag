@@ -15,7 +15,12 @@ layout(std140, binding = 0) uniform buf {
     vec4 now;
     vec4 was;
     vec4 ink;
+    vec4 inkLight;
+    vec4 inkDark;
+    float adapt;
+    float lightBelow;
 };
+layout(binding = 1) uniform sampler2D behind;
 
 float outside(vec2 p, vec2 halfSize, float r) {
     vec2 q = abs(p) - halfSize + r;
@@ -52,8 +57,12 @@ vec2 shimmer(vec2 c, vec4 rect) {
 void main() {
     vec2 dot_ = floor(qt_TexCoord0 * size / cell);
     vec2 c = (dot_ + 0.5) * cell;
+    // `ink` is the colour asked for; with `adapt` it is the opposite of the wallpaper there.
+    vec4 color = ink;
+    if (adapt > 0.5)
+        color = texture(behind, c / size).r < lightBelow ? inkLight : inkDark;
     vec2 tone = shimmer(c, now) * nowGain + shimmer(c, was) * wasGain;
     float order = fract(dot(dot_, vec2(0.7548776662, 0.5698402910))) * 0.94 + 0.03;
     // Ring dots are full ink; glow dots are fainter.
-    fragColor = tone.x > order ? ink * qt_Opacity : (tone.y > order ? ink * (0.4 * qt_Opacity) : vec4(0.0));
+    fragColor = tone.x > order ? color * qt_Opacity : (tone.y > order ? color * (0.4 * qt_Opacity) : vec4(0.0));
 }
