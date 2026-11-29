@@ -29,7 +29,8 @@ DeskWidget {
     default property alias widgets: row.data
 
     interactive: clickable
-    deskLayer: clickable ? WlrLayer.Bottom : WlrLayer.Background
+    // Always above the desktop level, so the named-mode backdrop (Planets) lies under it.
+    deskLayer: WlrLayer.Bottom
 
     top: 0
     left: side === "left" ? inset : NaN

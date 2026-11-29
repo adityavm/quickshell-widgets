@@ -44,6 +44,42 @@ Scope {
                 count: NamedApps.windowsOf(app, OmniWM.appCounts)
             }, app)).filter(app => app.count > 0)
 
+    // The strip along the top, above the planets' own area, in the same
+    // colour so the sky has no seam. It sits at desktop level, under the bar's
+    // widgets, which the planets' window leaves uncovered.
+    Variants {
+        model: Quickshell.screens
+
+        DeskWidget {
+            id: strip
+
+            readonly property var workspace: OmniWM.workspaceOn(modelData)
+            readonly property bool empty: OmniWM.ready && workspace !== null && OmniWM.windowsOn(workspace) === 0
+
+            animate: false
+            visible: backdrop.opacity > 0
+            implicitHeight: root.barHeight
+
+            left: 0
+            right: 0
+            top: 0
+
+            Rectangle {
+                id: backdrop
+                anchors.fill: parent
+                color: Theme.palette.bg
+                opacity: root.inMode && strip.empty ? 1 : 0
+
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: root.inMode ? root.fadeIn : root.fadeOut
+                        easing.type: Easing.OutQuad
+                    }
+                }
+            }
+        }
+    }
+
     Variants {
         model: Quickshell.screens
 
