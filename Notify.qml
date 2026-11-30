@@ -87,7 +87,7 @@ Singleton {
                 const reason = text.trim();
                 if (reason !== "started" && reason !== "updated")
                     return;
-                root.send("Quickshell", reason);
+                root.send("Quickshell", reason === "updated" ? "Config reloaded" : "Config loaded");
                 root.loaded(reason);
             }
         }
