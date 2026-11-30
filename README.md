@@ -132,6 +132,7 @@ taken out. "Cost" is the difference.
 | `FocusRing` | Focus moved every second, so the dots are always in flight | ≈ 38% total (63% before halving the dots and capping repaints at 30 per second), ≈ 340 MB | | Only while the dots fly (about 1 s per move) | 2026-11-29 |
 | `FocusRing` | Backdrop sampling (`wallpaper-luma.sh`) | 0.6 s, once an hour and after a light/dark switch | | No | 2026-11-29 |
 | `Planets` | Named mode on an empty desk, 3 planets (2 named apps and 1 numbered) | not separable from the shell's 4.4% (4.5% with 2 planets); the default mode, same windows, was 4.0% | ≈ 146 MB (178 MB in the default mode) | A 100 ms clock tick while the planets show | 2026-11-29 |
+| `CaptureIndicator` | Idle, camera off, no recording; polls every 3 s | within noise (medians 6.7% with vs 6.4% without, over 3 × 12 s samples each) | within noise (≈ 500 MB either way) | One `ioreg` + `pgrep` subprocess every 3 s | 2026-11-30 |
 | `Workspaces`, `DateTime`, `Battery`, `Mode`, `WorkspaceOverlay`, `EmptyDesk` | | not measured yet | | | |
 
 The shell as a whole, in named mode on an empty desk, was 4.5% CPU and 166 MB.
