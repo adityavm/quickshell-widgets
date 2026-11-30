@@ -73,7 +73,7 @@ Scope {
             deskLayer: WlrLayer.Top
             interactive: true
             animate: false
-            visible: view.opacity > 0
+            visible: insetsKnown && view.opacity > 0
 
             // Edge to edge so the stars cover the top bar strip too; no
             // background means the top widgets still show over them.

@@ -29,6 +29,12 @@ Singleton {
     // The displays, each {id, name, x, y, width, height} in Qt's coordinates
     // (top left of the primary display, y down) to compare with a screen's.
     property var displays: []
+    // Keyed by screen geometry ("x,y,w,h", matching Screens.key): how far the
+    // visible area sits inside the full frame. Computed from omniwmctl's
+    // menuBarHeight and visibleFrame; available as soon as the first
+    // display-changed event arrives, so widgets don't race an osascript
+    // probe for the menu-bar height.
+    property var insets: ({})
     // Workspace id -> its windows, scratchpad windows left out.
     property var windowCounts: ({})
     // Lower-cased app name -> how many windows it has, on any workspace.
@@ -251,7 +257,7 @@ Singleton {
                 const primary = list.find(d => d.frame?.x === 0 && d.frame?.y === 0) ?? list[0];
                 const top = primary ? primary.frame.y + primary.frame.height : 0;
                 cocoaTop = top;
-                displays = list.map(d => ({
+                const nextDisplays = list.map(d => ({
                             id: d.id,
                             name: d.name,
                             x: d.frame.x,
@@ -259,6 +265,25 @@ Singleton {
                             width: d.frame.width,
                             height: d.frame.height
                         }));
+                displays = nextDisplays;
+                // menuBarHeight is 0 when the bar auto-hides; the Cocoa-to-Qt
+                // flip means the visibleFrame bottom becomes our top inset and
+                // its top becomes our bottom inset.
+                const nextInsets = {};
+                for (let i = 0; i < list.length; i++) {
+                    const d = list[i];
+                    const f = d.frame, v = d.visibleFrame ?? f;
+                    const qt = nextDisplays[i];
+                    const key = `${qt.x},${qt.y},${qt.width},${qt.height}`;
+                    const topInset = Math.max(d.menuBarHeight ?? 0, (f.y + f.height) - (v.y + v.height));
+                    nextInsets[key] = {
+                        top: topInset,
+                        bottom: v.y - f.y,
+                        left: v.x - f.x,
+                        right: (f.x + f.width) - (v.x + v.width)
+                    };
+                }
+                insets = nextInsets;
                 for (const display of list) {
                     if (display.activeWorkspace)
                         next[display.id] = display.activeWorkspace;

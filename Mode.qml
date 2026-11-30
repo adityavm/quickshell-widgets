@@ -28,7 +28,7 @@ Scope {
             id: tile
 
             animate: false
-            visible: badge.opacity > 0
+            visible: insetsKnown && badge.opacity > 0
 
             top: root.top
             left: modelData.width / 2 + root.fromCentre

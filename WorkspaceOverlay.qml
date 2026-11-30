@@ -35,7 +35,7 @@ Scope {
             deskLayer: WlrLayer.Top
             // The fade below is the only animation.
             animate: false
-            visible: workspaces.length > 0 && view.opacity > 0
+            visible: insetsKnown && workspaces.length > 0 && view.opacity > 0
 
             left: (modelData.width - view.implicitWidth) / 2
             top: (modelData.height - view.implicitHeight) / 2

@@ -10,6 +10,10 @@ import Quickshell.Io
 // menu bar is hidden. Übersicht lays widgets out against the full frame, so
 // DeskWidget subtracts these insets to put `top: 0` at the real top edge.
 //
+// Prefer OmniWM.insets (keyed the same way and available as soon as the first
+// display-changed event arrives, so DeskWidget doesn't race the osascript
+// probe); keep the probe as a fallback in case omniwmctl is offline.
+//
 // Keyed by the screen's geometry in Qt's coordinates ("x,y,w,h"), not its
 // name: two identical monitors share a name, and a rearrangement keeps the
 // names but moves the screens. A screen not in the table (a new arrangement,
@@ -28,6 +32,9 @@ Singleton {
 
     function insets(screen): var {
         const k = key(screen);
+        const fromOmni = OmniWM.insets[k];
+        if (fromOmni)
+            return fromOmni;
         const found = byGeometry[k];
         if (!found && screen && !retried[k]) {
             retried[k] = true; // a plain write: nothing should rebind on it
@@ -39,6 +46,13 @@ Singleton {
             left: 0,
             right: 0
         };
+    }
+
+    // True once OmniWM or the probe has supplied real insets for this screen,
+    // so panels know not to anchor themselves before the inset is known.
+    function ready(screen): bool {
+        const k = key(screen);
+        return !!(OmniWM.insets[k] || byGeometry[k]);
     }
 
     function refresh(): void {

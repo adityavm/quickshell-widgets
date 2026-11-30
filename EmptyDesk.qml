@@ -90,7 +90,7 @@ Scope {
             readonly property var workspace: OmniWM.workspaceOn(modelData)
             readonly property bool empty: OmniWM.ready && workspace !== null && OmniWM.windowsOn(workspace) === 0 && !SkhdMode.isActive("named")
 
-            visible: empty
+            visible: insetsKnown && empty
             animate: false
 
             // Window height is reserved from the full-size numeral so it

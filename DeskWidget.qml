@@ -19,6 +19,30 @@ PanelWindow {
     property int deskLayer: WlrLayer.Background
 
     readonly property var inset: Screens.insets(screen)
+    // True once real insets for this screen are known. The default `visible`
+    // binding below is gated on it so the layer surface isn't created with
+    // the fallback zero inset — quickshell-macos locks a panel's geometry
+    // in at creation and a later inset arrival doesn't move it, which lands
+    // widgets one menu bar too low. Callers that set `visible` explicitly
+    // should AND this in too.
+    //
+    // Not a binding: a binding on Screens.ready(screen) loops because
+    // PanelWindow re-evaluates `screen` when `visible` toggles. Instead, we
+    // watch OmniWM.insets and the probe's output and flip this once.
+    property bool insetsKnown: false
+    function _checkInsets() {
+        if (!insetsKnown && Screens.ready(modelData ?? Quickshell.screens[0]))
+            insetsKnown = true;
+    }
+    Connections {
+        target: OmniWM
+        function onInsetsChanged() { root._checkInsets(); }
+    }
+    Connections {
+        target: Screens
+        function onByGeometryChanged() { root._checkInsets(); }
+    }
+    Component.onCompleted: _checkInsets()
     property Region clickThrough: Region {}
 
     // Set by Variants { model: Quickshell.screens }: one widget per display,
@@ -26,6 +50,7 @@ PanelWindow {
     property var modelData: null
 
     screen: modelData ?? Quickshell.screens[0]
+    visible: root.insetsKnown
     color: "transparent"
     mask: interactive ? null : clickThrough
 

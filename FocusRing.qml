@@ -69,7 +69,7 @@ Scope {
                 right: 0
                 bottom: 0
                 // Nothing to draw: let the port release the surface.
-                visible: FocusState.lit
+                visible: insetsKnown && FocusState.lit
 
                 Image {
                     id: behindImage
@@ -107,7 +107,7 @@ Scope {
                 left: 0
                 right: 0
                 bottom: 0
-                visible: FocusState.flying
+                visible: insetsKnown && FocusState.flying
 
                 // One pixel each, on a canvas as coarse as the grid.
                 Canvas {
