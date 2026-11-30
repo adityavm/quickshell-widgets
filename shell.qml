@@ -7,6 +7,11 @@ ShellRoot {
     // Size of the numbers in the stacks: the workspaces and the current time.
     readonly property int numberSize: 15
 
+    // The notification stack: top-right, newest at the top of the column.
+    // Notify announces each load ("started" on a fresh quickshell, "updated"
+    // on a hot-reload); widgets can also call Notify.send(title, body).
+    Notifications {}
+
     // One of everything inside per display: a Variants over the screens makes
     // a copy for each, and each stack goes on its display.
     Variants {

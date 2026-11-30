@@ -1,0 +1,125 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell.Wayland
+
+// The visible side of Notify: a column stacking downwards from the top-right
+// of the primary display, dark cards with light Pixel Code 11pt text. Each
+// banner fades in on insert, waits Notify.displaySeconds, then fades out and
+// removes itself from Notify.model. Click to dismiss early. Set up once in
+// shell.qml; widgets talk to the Notify singleton, not to this.
+DeskWidget {
+    id: root
+
+    // Placement: top-right corner, offset in points.
+    property real topOffset: 36
+    property real rightOffset: 12
+    property real cardWidth: 260
+    property real cardSpacing: 6
+
+    top: topOffset
+    right: rightOffset
+    // Above every window, like a real notification banner.
+    deskLayer: WlrLayer.Top
+    // Click-through while nothing is shown, so the top-right isn't a dead zone.
+    interactive: Notify.model.count > 0
+    implicitWidth: cardWidth
+    implicitHeight: Math.max(1, column.implicitHeight)
+
+    ColumnLayout {
+        id: column
+        anchors.right: parent.right
+        anchors.top: parent.top
+        width: root.cardWidth
+        spacing: root.cardSpacing
+
+        Repeater {
+            model: Notify.model
+
+            delegate: Rectangle {
+                id: card
+                required property int index
+                required property int nid
+                required property string title
+                required property string body
+                required property string subtitle
+
+                Layout.fillWidth: true
+                Layout.preferredWidth: root.cardWidth
+                implicitHeight: content.implicitHeight + 16
+                radius: 6
+                color: "#1d1d1d"
+                border.color: "#2a2a2a"
+                border.width: 1
+                opacity: 0
+                scale: 0.98
+
+                // Fade/slide in on insert, fade out on dismiss timer.
+                Component.onCompleted: {
+                    opacity = 1;
+                    scale = 1;
+                    life.start();
+                }
+                Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                Timer {
+                    id: life
+                    interval: Notify.displaySeconds * 1000
+                    onTriggered: card.dismiss()
+                }
+
+                function dismiss() {
+                    card.opacity = 0;
+                    gone.start();
+                }
+                Timer {
+                    id: gone
+                    interval: 200
+                    onTriggered: Notify.dismiss(card.nid)
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: card.dismiss()
+                }
+
+                ColumnLayout {
+                    id: content
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    spacing: 2
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: card.title
+                        color: "#e8e8e8"
+                        font.family: Theme.numeral
+                        font.pointSize: 11
+                        font.weight: Font.DemiBold
+                        elide: Text.ElideRight
+                        visible: text.length > 0
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: card.body
+                        color: "#c8c8c8"
+                        font.family: Theme.sans
+                        font.pointSize: 11
+                        wrapMode: Text.Wrap
+                        visible: text.length > 0
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: card.subtitle
+                        color: "#9a9a9a"
+                        font.family: Theme.sans
+                        font.pointSize: 11
+                        wrapMode: Text.Wrap
+                        visible: text.length > 0
+                    }
+                }
+            }
+        }
+    }
+}
