@@ -35,6 +35,11 @@ Singleton {
     // display-changed event arrives, so widgets don't race an osascript
     // probe for the menu-bar height.
     property var insets: ({})
+    // Keyed the same way: OmniWM's own gaps between a tiled window and the
+    // visible-frame edge (from its settings.toml). The top gap matters for
+    // the top stack, which sits in the strip above a window alongside the
+    // focus ring.
+    property var outerGaps: ({})
     // Workspace id -> its windows, scratchpad windows left out.
     property var windowCounts: ({})
     // Lower-cased app name -> how many windows it has, on any workspace.
@@ -284,6 +289,19 @@ Singleton {
                     };
                 }
                 insets = nextInsets;
+                const nextGaps = {};
+                for (let i = 0; i < list.length; i++) {
+                    const d = list[i];
+                    const qt = nextDisplays[i];
+                    const key = `${qt.x},${qt.y},${qt.width},${qt.height}`;
+                    nextGaps[key] = {
+                        top: d.outerGapTop ?? 0,
+                        bottom: d.outerGapBottom ?? 0,
+                        left: d.outerGapLeft ?? 0,
+                        right: d.outerGapRight ?? 0
+                    };
+                }
+                outerGaps = nextGaps;
                 for (const display of list) {
                     if (display.activeWorkspace)
                         next[display.id] = display.activeWorkspace;

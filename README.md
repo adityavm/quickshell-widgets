@@ -16,11 +16,13 @@ out the same way: against the screen's full frame, at desktop level, click-throu
 | `Planets` | In named mode, on an empty desk: every app with windows open, as dithered planets (bigger with more windows) on slowly drifting dotted orbits. Key and window count beside each; hover outlines one in a dithered rose ring, click switches to it. Apps with no key of their own get a temporary number, 1 to 9, to press (see below) |
 | `EmptyDesk` | On a workspace with no windows: its number, large and dithered, with a caption, over dunes of dots that scatter like sand under the pointer |
 
-Widgets sit in stacks along the top: `Workspaces` in a `LeftStack` (laid out
-left to right; `clickable`, so the numbers take clicks), `DateTime` and
-`Battery` in a `RightStack` (right to left). A stack closes up when one of its
-widgets hides. Everything appears on every
-display.
+Widgets sit in two stacks near the top-centre of the screen, growing outwards
+from the middle: `Workspaces` in a `LeftStack` (right-aligned, growing
+leftwards; `clickable`, so the numbers take clicks), `DateTime` and `Battery`
+in a `RightStack` (left-aligned, growing rightwards). On the built-in display
+the stacks sit either side of the notch; on other displays they meet at the
+centre line. The first widget listed in each stack sits innermost. A stack
+closes up when one of its widgets hides. Everything appears on every display.
 
 ## Requirements
 
@@ -54,10 +56,14 @@ runs. To start it at login, see the LaunchAgent in quickshell-macos's README
 
 Everything is set in `shell.qml`:
 
-- `LeftStack` / `RightStack { top; inset; spacing }` — distance from the top
-  and from the side edge, and the gap between widgets; a widget can widen its
-  own with `Layout.leftMargin` / `Layout.rightMargin`. Both are `TopStack`
-  with `side` set.
+- `LeftStack` / `RightStack { top; spacing; notchHalfGap; plainHalfGap;
+  notchInsetThreshold }` — distance from the top of the full frame, the gap
+  between widgets (a widget can widen its own with `Layout.leftMargin` /
+  `Layout.rightMargin`), and how far off the horizontal centre the inner edge
+  sits on a notched display (`notchHalfGap`, default 120pt, clears the notch
+  strip) versus a plain display (`plainHalfGap`, default 40pt, a visual gap
+  between the two stacks). `notchInsetThreshold` (default 30pt) picks which
+  of the two a given display gets. Both are `TopStack` with `side` set.
 - `Workspaces { fontSize; spacing; fontFamily }` — the numbers' size, gap and
   font (the theme's serif by default).
 - `Battery { lowBelow }` — the percentage below which the head pip turns red.
