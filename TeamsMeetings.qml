@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 
 // Port of teams_meetings.jsx: a tiny top-bar badge with Outlook's count of
 // remaining meetings today and, if the next one is within an hour, its start
@@ -36,6 +37,19 @@ Item {
     implicitWidth: pill.implicitWidth + (inMeeting ? 8 : 0)
     implicitHeight: 28
 
+    // Click to open the joinable Teams meeting (current, or the next upcoming).
+    readonly property string joinUrl: Meetings.joinableUrl
+    MouseArea {
+        anchors.fill: parent
+        enabled: root.joinUrl !== ""
+        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+        onClicked: {
+            opener.command = ["/usr/bin/open", root.joinUrl];
+            opener.running = true;
+        }
+    }
+    Process { id: opener }
+
     Rectangle {
         id: pillBg
         anchors.centerIn: parent
@@ -59,7 +73,7 @@ Item {
             renderType: Text.NativeRendering
             font.family: root.font
             font.pixelSize: root.fontSize
-            color: root.inMeeting ? "black" : root.errored ? Theme.palette.red : (root.soon || root.stale) ? Theme.palette.rose : Theme.palette.fg0
+            color: root.inMeeting ? "white" : root.errored ? Theme.palette.red : (root.soon || root.stale) ? Theme.palette.rose : Theme.palette.fg0
         }
 
         Text {
@@ -70,7 +84,7 @@ Item {
             font.pixelSize: root.fontSize
             font.features: { "tnum": 1 }
             text: root.errored ? "cal?" : root.stale ? "?" : String(root.count || 0)
-            color: root.inMeeting ? "black" : root.errored ? Theme.palette.red : root.soon || root.stale ? Theme.palette.rose : Theme.palette.fg1
+            color: root.inMeeting ? "white" : root.errored ? Theme.palette.red : root.soon || root.stale ? Theme.palette.rose : Theme.palette.fg1
         }
 
         // The upcoming start-time chip.

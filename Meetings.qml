@@ -92,13 +92,32 @@ Singleton {
                 continue;
             // Collapse the Outlook and iCal copies of the same meeting.
             const key = Math.round(e.start / 60000) + "/" + (e.subject || "").toLowerCase().trim();
-            if (seen[key])
+            if (seen[key]) {
+                // Fold in a join URL from the duplicate if the kept copy lacks one.
+                if (!seen[key].joinUrl && e.joinUrl)
+                    seen[key].joinUrl = e.joinUrl;
                 continue;
-            seen[key] = true;
-            out.push(e);
+            }
+            const copy = Object.assign({}, e);
+            seen[key] = copy;
+            out.push(copy);
         }
         out.sort((a, b) => a.start - b.start);
         root.events = out;
+    }
+
+    // The Teams meeting URL that can be joined right now: the current event's
+    // if we're in one, else the next upcoming today's. Empty when none.
+    readonly property string joinableUrl: {
+        for (const e of events) {
+            if (e.start <= now && e.end > now && e.joinUrl)
+                return e.joinUrl;
+        }
+        for (const e of events) {
+            if (e.start > now && e.joinUrl)
+                return e.joinUrl;
+        }
+        return "";
     }
 
     FileView {
@@ -189,10 +208,11 @@ Singleton {
 
     Process {
         id: ical
-        // -b "" no bullet, -nc no calendar name, -npn no property names.
-        // Default output per event is two lines: the title, then an indented
-        // time line like "    today at 10:00 - 11:00".
-        command: ["/opt/homebrew/bin/icalBuddy", "-b", "", "-nc", "-npn", "-ea", "-eed", "eventsToday"]
+        // -b "" no bullet, -nc no calendar name, -npn no property names,
+        // -iep title,datetime,notes,url so we can pull the Teams meeting URL
+        // out of each event's body. Non-indented lines start a new event; the
+        // following indented lines are its properties.
+        command: ["/opt/homebrew/bin/icalBuddy", "-b", "", "-nc", "-npn", "-ea", "-eed", "-iep", "title,datetime,notes,url", "eventsToday"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -200,29 +220,47 @@ Singleton {
                     const lines = text.split("\n");
                     const today = new Date();
                     const timeRe = /(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?/;
-                    let pendingTitle = null;
+                    const joinRe = /https:\/\/(?:teams\.microsoft\.com\/l\/meetup-join\/[^\s>\])"']+|teams\.live\.com\/meet\/[^\s>\])"']+)/i;
+
+                    // Group into events: a non-indented non-blank line is a
+                    // title, every following indented line belongs to it.
+                    const groups = [];
+                    let cur = null;
                     for (const raw of lines) {
-                        const line = raw.replace(/\s+$/, "");
-                        if (!line.trim()) {
-                            pendingTitle = null;
+                        if (!raw.trim()) {
+                            cur = null;
                             continue;
                         }
-                        const m = line.match(timeRe);
-                        // A time line is indented (icalBuddy's default).
-                        const indented = /^\s/.test(raw);
-                        if (m && indented && pendingTitle) {
-                            const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(m[1], 10), parseInt(m[2], 10), 0, 0);
-                            const end = m[3] !== undefined ? new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(m[3], 10), parseInt(m[4], 10), 0, 0) : new Date(start.getTime() + 3600 * 1000);
-                            out.push({
-                                start: start.getTime(),
-                                end: end.getTime(),
-                                subject: pendingTitle.trim(),
-                                source: "ical"
-                            });
-                            pendingTitle = null;
-                        } else if (!indented) {
-                            pendingTitle = line.trim();
+                        if (/^\s/.test(raw)) {
+                            if (cur)
+                                cur.body.push(raw);
+                        } else {
+                            cur = { title: raw.trim(), body: [] };
+                            groups.push(cur);
                         }
+                    }
+
+                    for (const g of groups) {
+                        let tm = null;
+                        for (const b of g.body) {
+                            const m = b.match(timeRe);
+                            if (m) {
+                                tm = m;
+                                break;
+                            }
+                        }
+                        if (!tm)
+                            continue;
+                        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(tm[1], 10), parseInt(tm[2], 10), 0, 0);
+                        const end = tm[3] !== undefined ? new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(tm[3], 10), parseInt(tm[4], 10), 0, 0) : new Date(start.getTime() + 3600 * 1000);
+                        const joinMatch = g.body.join("\n").match(joinRe);
+                        out.push({
+                            start: start.getTime(),
+                            end: end.getTime(),
+                            subject: g.title,
+                            source: "ical",
+                            joinUrl: joinMatch ? joinMatch[0] : ""
+                        });
                     }
                     root.ical = out;
                     root.recompute();

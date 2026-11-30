@@ -14,6 +14,18 @@ import Quickshell.Cocoa
 Scope {
     id: root
 
+    // Ticks once a minute while any empty desk is visible, so the today
+    // list's past/now/upcoming colours refresh without polling all day.
+    property real now: Date.now()
+    property int anyVisible: 0
+    Timer {
+        interval: 60000
+        running: root.anyVisible > 0
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.now = Date.now()
+    }
+
     // Ink height of the numeral, as a share of the screen's height.
     property real scale: 0.62
     property string fontFamily: Theme.serif
@@ -96,12 +108,18 @@ Scope {
 
             onVisibleChanged: {
                 CursorUse.want(desk, visible && root.sand);
+                root.anyVisible += visible ? 1 : -1;
                 if (visible) {
+                    root.now = Date.now();
                     content.opacity = 0;
                     fadeIn.restart();
                 }
             }
-            Component.onDestruction: CursorUse.want(desk, false)
+            Component.onDestruction: {
+                CursorUse.want(desk, false);
+                if (visible)
+                    root.anyVisible -= 1;
+            }
 
             // The pointer, in the sand's own coordinates; this window's top is
             // numeralTop from the screen's, and the sand sits at its bottom.
@@ -219,8 +237,8 @@ Scope {
                             delegate: Row {
                                 spacing: 10
                                 required property var modelData
-                                readonly property bool past: !!(modelData && modelData.end && modelData.end < Date.now())
-                                readonly property bool now: !!(modelData && modelData.start <= Date.now() && modelData.end > Date.now())
+                                readonly property bool past: !!(modelData && modelData.end && modelData.end < root.now)
+                                readonly property bool now: !!(modelData && modelData.start <= root.now && modelData.end > root.now)
                                 CaptionLine {
                                     text: parent.modelData ? Qt.formatTime(new Date(parent.modelData.start), "HH:mm") : ""
                                     color: parent.past ? Theme.palette.muted : parent.now ? Theme.palette.rose : Theme.palette.fg1
