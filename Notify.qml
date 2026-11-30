@@ -10,8 +10,8 @@ import Quickshell.Io
 // to drop a banner into the top-right stack (see Notifications.qml). On load
 // the singleton also announces itself once with either "started" (fresh
 // quickshell) or "updated" (same pid as last time, i.e. a QML hot-reload),
-// by comparing the live quickshell pid against one cached in statePath. Set
-// `announceOnLoad: false` from a parent to opt out.
+// by comparing Quickshell.processId against one cached in statePath via a
+// FileView. Set `announceOnLoad: false` from a parent to opt out.
 Singleton {
     id: root
 
@@ -71,25 +71,29 @@ Singleton {
         }
     }
 
-    // One-shot: tell started from updated by pid, then announce.
-    Process {
-        id: detect
-        running: root.announceOnLoad
-        command: ["/bin/sh", "-c",
-            'pid=$(pgrep -xn quickshell); ' +
-            'prev=$(cat "$1" 2>/dev/null); ' +
-            'mkdir -p "$(dirname "$1")"; ' +
-            'printf "%s" "$pid" > "$1"; ' +
-            '[ -n "$pid" ] && [ "$pid" = "$prev" ] && echo updated || echo started',
-            "sh", Quickshell.statePath("notify.pid")]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const reason = text.trim();
-                if (reason !== "started" && reason !== "updated")
-                    return;
-                root.send("Quickshell", reason === "updated" ? "Config reloaded" : "Config loaded");
-                root.loaded(reason);
-            }
+    // One-shot: tell started from updated by pid, then announce. The pid
+    // comes from QML (Quickshell.processId), not pgrep, because a Process
+    // spawned by Quickshell on macOS gets a sanitised env in which `pgrep`
+    // silently returns empty — the old shell dance always classified as
+    // "started" and often wrote an empty pid file.
+    FileView {
+        id: pidFile
+        path: Quickshell.statePath("notify.pid")
+        blockLoading: true
+        blockWrites: true
+        atomicWrites: true
+        // Missing on first run; swallow that so the load still announces.
+        onLoadFailed: function (error) { announce(""); }
+        onLoaded: announce(text().trim())
+
+        function announce(prev) {
+            if (!root.announceOnLoad)
+                return;
+            const pid = String(Quickshell.processId);
+            const reason = (prev && prev === pid) ? "updated" : "started";
+            setText(pid);
+            root.send("Quickshell", reason === "updated" ? "Config reloaded" : "Config loaded");
+            root.loaded(reason);
         }
     }
 }
