@@ -14,6 +14,10 @@ Scope {
     // skhd modes (names from ~/.skhdrc) in which the overlay shows.
     property var modes: ["move"]
     readonly property bool inMode: modes.some(mode => SkhdMode.isActive(mode))
+    // In 'move' mode, flip the palette: a light panel with dark numbers.
+    // Makes the overlay read differently from the default selection UI, so
+    // there is no mistaking which mode you are in.
+    readonly property bool reversed: SkhdMode.isActive("move")
 
     property real selectedSize: 72
     property real otherSize: 30
@@ -52,11 +56,14 @@ Scope {
                 selectedSize: root.selectedSize
                 otherSize: root.otherSize
                 spacing: root.spacing
-                selectedColor: Theme.palette.fg
+                selectedColor: root.reversed ? Theme.palette.bg : Theme.palette.fg
                 mutedColor: Theme.palette.muted
                 backdrop: root.backdrop
                 backdropOpacity: root.backdropOpacity
-                backdropColor: Theme.palette.bg
+                backdropColor: root.reversed ? Theme.palette.fg : Theme.palette.bg
+
+                Behavior on selectedColor { ColorAnimation { duration: 180 } }
+                Behavior on backdropColor { ColorAnimation { duration: 180 } }
 
                 Behavior on opacity {
                     NumberAnimation {
