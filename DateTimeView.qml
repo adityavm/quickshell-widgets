@@ -104,29 +104,7 @@ Row {
     // Both blocks centred on each other, as the wrapper's align-items: center
     // does; a Row otherwise top-aligns, lifting the shorter second-zone block.
 
-    // The second zone. Its offset label is muted to the date's colour.
-    Row {
-        anchors.verticalCenter: parent.verticalCenter
-        padding: 3
-        spacing: 6
-
-        Label {
-            anchors.verticalCenter: parent.verticalCenter
-            color: view.muted
-            text: `${view.offset[0]}${Math.abs(view.offset[1])}`
-        }
-        Clock {
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.verticalCenterOffset: view.clockOffsetY
-            hours: view.other.hours
-            mins: view.other.mins
-            size: 12
-            color: view.fg1
-            weight: view.secondaryTimeWeight
-        }
-    }
-
-    // Local.
+    // Local (primary), on the left.
     Row {
         anchors.verticalCenter: parent.verticalCenter
         padding: 3
@@ -153,6 +131,28 @@ Row {
             hours: view.local.hours
             mins: view.local.mins
             size: view.timeSize
+        }
+    }
+
+    // The second zone, on the right. Its offset label is muted to the date's colour.
+    Row {
+        anchors.verticalCenter: parent.verticalCenter
+        padding: 3
+        spacing: 6
+
+        Label {
+            anchors.verticalCenter: parent.verticalCenter
+            color: view.muted
+            text: `${view.offset[0]}${Math.abs(view.offset[1])}`
+        }
+        Clock {
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.verticalCenterOffset: view.clockOffsetY
+            hours: view.other.hours
+            mins: view.other.mins
+            size: 12
+            color: view.fg1
+            weight: view.secondaryTimeWeight
         }
     }
 }

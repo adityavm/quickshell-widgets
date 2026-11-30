@@ -17,7 +17,11 @@ Item {
 
     BatteryMeter {
         id: meter
-        anchors.centerIn: parent
+        // Nudged down by the same 2pt as the clocks, so the pips sit on the
+        // DateTime digits' optical centre line rather than the geometric one.
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: 2
         percent: Math.round((root.device?.percentage ?? 0) * 100)
         charging: root.device?.state === UPowerDeviceState.Charging
         low: percent < root.lowBelow

@@ -21,13 +21,13 @@ ShellRoot {
             id: display
             required property var modelData
 
-            // Left to right: the first is leftmost. Hidden widgets take no space.
+            // Right-aligned against the notch (or centre line); the first
+            // widget listed sits innermost. Hidden widgets take no space.
             LeftStack {
                 id: left
                 modelData: display.modelData
-                // Points from the top and left edges.
-                top: 4
-                inset: 8
+                // Flush against the top edge; height fills the menu-bar gap.
+                top: 0
                 // Takes clicks: the workspace numbers switch workspace.
                 clickable: true
                 spacing: 16
@@ -38,14 +38,19 @@ ShellRoot {
                     fontFamily: Theme.numeral
                     fontSize: numberSize - 1
                 }
+
+                // Teams meeting indicator, outermost (farthest from the notch).
+                TeamsMeetings {
+                    Layout.leftMargin: 4
+                }
             }
 
-            // Right to left: the first is rightmost. Hidden widgets take no space.
+            // Left-aligned against the notch (or centre line); the first
+            // widget listed sits innermost. Hidden widgets take no space.
             RightStack {
                 modelData: display.modelData
-                // Points from the top and right edges.
-                top: 2
-                inset: 6
+                // Flush against the top edge; height fills the menu-bar gap.
+                top: 0
                 // Gap between widgets, in points.
                 spacing: 16
 
@@ -54,10 +59,6 @@ ShellRoot {
                     offset: [-5, -30]
                     numberFont: Theme.numeral
                     timeSize: numberSize
-                }
-
-                TeamsMeetings {
-                    Layout.leftMargin: 4
                 }
 
                 Battery {

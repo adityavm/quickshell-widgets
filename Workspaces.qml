@@ -20,7 +20,10 @@ Item {
 
     WorkspacesView {
         id: view
+        // Nudged down by the same 2pt as DateTimeView's clocks, so Baskerville's
+        // high-sitting numerals land on the same optical centre as the time.
         anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: 2
         workspaces: OmniWM.workspacesOn(root.screen)
         selected: OmniWM.workspaceOn(root.screen)
         selectedColor: Theme.palette.fg
