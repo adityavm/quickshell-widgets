@@ -92,32 +92,14 @@ Singleton {
                 continue;
             // Collapse the Outlook and iCal copies of the same meeting.
             const key = Math.round(e.start / 60000) + "/" + (e.subject || "").toLowerCase().trim();
-            if (seen[key]) {
-                // Fold in a join URL from the duplicate if the kept copy lacks one.
-                if (!seen[key].joinUrl && e.joinUrl)
-                    seen[key].joinUrl = e.joinUrl;
+            if (seen[key])
                 continue;
-            }
             const copy = Object.assign({}, e);
             seen[key] = copy;
             out.push(copy);
         }
         out.sort((a, b) => a.start - b.start);
         root.events = out;
-    }
-
-    // The Teams meeting URL that can be joined right now: the current event's
-    // if we're in one, else the next upcoming today's. Empty when none.
-    readonly property string joinableUrl: {
-        for (const e of events) {
-            if (e.start <= now && e.end > now && e.joinUrl)
-                return e.joinUrl;
-        }
-        for (const e of events) {
-            if (e.start > now && e.joinUrl)
-                return e.joinUrl;
-        }
-        return "";
     }
 
     FileView {
@@ -220,7 +202,6 @@ Singleton {
                     const lines = text.split("\n");
                     const today = new Date();
                     const timeRe = /(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?/;
-                    const joinRe = /https:\/\/(?:teams\.microsoft\.com\/l\/meetup-join\/[^\s>\])"']+|teams\.live\.com\/meet\/[^\s>\])"']+)/i;
 
                     // Group into events: a non-indented non-blank line is a
                     // title, every following indented line belongs to it.
@@ -253,13 +234,11 @@ Singleton {
                             continue;
                         const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(tm[1], 10), parseInt(tm[2], 10), 0, 0);
                         const end = tm[3] !== undefined ? new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(tm[3], 10), parseInt(tm[4], 10), 0, 0) : new Date(start.getTime() + 3600 * 1000);
-                        const joinMatch = g.body.join("\n").match(joinRe);
                         out.push({
                             start: start.getTime(),
                             end: end.getTime(),
                             subject: g.title,
-                            source: "ical",
-                            joinUrl: joinMatch ? joinMatch[0] : ""
+                            source: "ical"
                         });
                     }
                     root.ical = out;

@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
-import Quickshell.Io
 
 // Port of teams_meetings.jsx: a tiny top-bar badge with Outlook's count of
 // remaining meetings today and, if the next one is within an hour, its start
@@ -36,19 +35,6 @@ Item {
     visible: !absent && (errored || stale || inMeeting || count > 0)
     implicitWidth: pill.implicitWidth + (inMeeting ? 8 : 0)
     implicitHeight: 28
-
-    // Click to open the joinable Teams meeting (current, or the next upcoming).
-    readonly property string joinUrl: Meetings.joinableUrl
-    MouseArea {
-        anchors.fill: parent
-        enabled: root.joinUrl !== ""
-        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        onClicked: {
-            opener.command = ["/usr/bin/open", root.joinUrl];
-            opener.running = true;
-        }
-    }
-    Process { id: opener }
 
     Rectangle {
         id: pillBg

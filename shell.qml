@@ -43,12 +43,9 @@ ShellRoot {
             // Right to left: the first is rightmost. Hidden widgets take no space.
             RightStack {
                 modelData: display.modelData
-                // Points from the top and right edges. Shoved further in when
-                // macOS shows its camera/screen-recording indicator in the
-                // top-right corner, so the stack doesn't collide with the dot.
+                // Points from the top and right edges.
                 top: 2
-                inset: CaptureIndicator.anyOn ? 26 : 6
-                Behavior on inset { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                inset: 6
                 // Gap between widgets, in points.
                 spacing: 16
 
