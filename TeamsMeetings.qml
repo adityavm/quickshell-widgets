@@ -36,7 +36,9 @@ Item {
     // aren't already in one.
     readonly property string nextTime: !inMeeting && minsToNext >= 0 && minsToNext <= 60 ? Qt.formatTime(new Date(nextStart), "h:mmap").toLowerCase().replace(" ", "") : ""
 
-    visible: !absent && (errored || stale || inMeeting || count > 0)
+    // Visible whenever the merged list has anything, or Outlook health needs
+    // flagging. `absent` only hides the widget if iCal is also empty.
+    visible: inMeeting || count > 0 || ((errored || stale) && !absent)
     implicitWidth: pill.implicitWidth + (inMeeting ? 8 : 0)
     implicitHeight: 28
 
@@ -73,7 +75,9 @@ Item {
             font.family: root.errored || root.stale ? root.font : root.numberFont
             font.pixelSize: root.fontSize
             font.features: { "tnum": 1 }
-            text: root.errored ? "cal?" : root.stale ? "?" : root.inMeeting ? root.minsLeftText : String(root.count || 0)
+            // Prefer live data (minutes left, upcoming count) over Outlook
+            // health glyphs when iCal is filling the gap.
+            text: root.inMeeting ? root.minsLeftText : root.count > 0 ? String(root.count) : root.errored ? "cal?" : root.stale ? "?" : "0"
             color: root.inMeeting ? "white" : root.errored ? Theme.palette.red : root.soon || root.stale ? Theme.palette.rose : Theme.palette.fg1
         }
 

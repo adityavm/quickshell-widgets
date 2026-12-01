@@ -38,9 +38,12 @@ Singleton {
     readonly property real outlookAgeMin: outlookMTime > 0 ? (now - outlookMTime) / 60000 : -1
     readonly property bool outlookStale: outlookAgeMin >= 0 && outlookAgeMin > outlookStaleAfter
 
-    // The next upcoming Outlook event today (ms), and whether we're inside one.
+    // The next upcoming event today (ms) across the merged list, and whether
+    // we're inside one. Named `outlook*` for the badge's historical reasons,
+    // but now reflects Outlook + iCal so the widget still works when the
+    // Outlook store is missing (e.g. Outlook not running).
     readonly property real outlookNextStart: {
-        for (const e of outlook) {
+        for (const e of events) {
             if (e.start > now && e.start <= endOfToday())
                 return e.start;
         }
@@ -52,7 +55,7 @@ Singleton {
     // deadline the user actually cares about.
     readonly property real outlookCurrentEnd: {
         let soonest = 0;
-        for (const e of outlook) {
+        for (const e of events) {
             if (e.start <= now && e.end > now) {
                 if (soonest === 0 || e.end < soonest)
                     soonest = e.end;
@@ -64,7 +67,7 @@ Singleton {
     readonly property int outlookUpcomingCount: {
         const end = endOfToday();
         let n = 0;
-        for (const e of outlook) {
+        for (const e of events) {
             if (e.start > now && e.start <= end)
                 n += 1;
         }
