@@ -18,7 +18,14 @@ PanelWindow {
     // Desktop level by default; WlrLayer.Top puts a widget above windows.
     property int deskLayer: WlrLayer.Background
 
-    readonly property var inset: Screens.insets(screen)
+    // Keyed on modelData, not `screen`: `screen` falls back to the primary
+    // when modelData hasn't been assigned yet by Variants, so a binding on
+    // `screen` briefly returns the primary's inset for every widget during
+    // construction. If that stale -primary.inset.top leaks into the margin
+    // binding before modelData settles, the panel's first setGeometry call
+    // lands off the target screen and Qt pins it to the primary for good.
+    readonly property var inset: modelData ? Screens.insets(modelData) : ({ top: 0, bottom: 0, left: 0, right: 0 })
+
     // True once real insets for this screen are known. The default `visible`
     // binding below is gated on it so the layer surface isn't created with
     // the fallback zero inset — quickshell-macos locks a panel's geometry
@@ -30,22 +37,16 @@ PanelWindow {
     // PanelWindow re-evaluates `screen` when `visible` toggles. Instead, we
     // watch OmniWM.insets and the probe's output and flip this once.
     //
-    // Also gated on a 2 s settle timer: when a display is attached, Cocoa
-    // (and so OmniWM / the osascript probe) see the new screen before Qt's
-    // QScreen registry does. If we reveal before Qt agrees the screen
-    // exists, Qt logs `Window position ... outside any known screen, using
-    // primary screen` and pins the panel to the primary for good (same
-    // geometry-locked-at-creation trap as the menu-bar case). 2 s is enough
-    // for Qt to catch up in every attach path seen so far (hot-plug, DP
-    // alt-mode, sleep/wake).
+    // Gated on modelData being set and its inset being known. No fallback
+    // to the primary: a DeskWidget without a real modelData stays hidden,
+    // which avoids every placement bug that comes from a transient primary
+    // screen on a widget meant for the secondary.
     property bool insetsKnown: false
-    property bool _settled: false
     function _checkInsets() {
-        if (!_settled)
-            return;
-        if (!insetsKnown && Screens.ready(modelData ?? Quickshell.screens[0]))
+        if (!insetsKnown && modelData && Screens.ready(modelData))
             insetsKnown = true;
     }
+    onModelDataChanged: _checkInsets()
     Connections {
         target: OmniWM
         function onInsetsChanged() { root._checkInsets(); }
@@ -54,23 +55,16 @@ PanelWindow {
         target: Screens
         function onByGeometryChanged() { root._checkInsets(); }
     }
-    Timer {
-        id: settleTimer
-        interval: 2000
-        repeat: false
-        onTriggered: {
-            root._settled = true;
-            root._checkInsets();
-        }
-    }
-    Component.onCompleted: settleTimer.start()
+    Component.onCompleted: _checkInsets()
     property Region clickThrough: Region {}
 
     // Set by Variants { model: Quickshell.screens }: one widget per display,
     // each on its own. Outside one, the widget goes on the primary display.
     property var modelData: null
 
-    screen: modelData ?? Quickshell.screens[0]
+    // No fallback to Quickshell.screens[0]: see inset. A DeskWidget without
+    // modelData stays unpositioned and hidden.
+    screen: modelData
     visible: root.insetsKnown
     color: "transparent"
     mask: interactive ? null : clickThrough
