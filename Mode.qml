@@ -16,9 +16,10 @@ Scope {
     readonly property var shown: ["move", "named", "raycast", "resize", "layout", "display"]
     readonly property string mode: shown.indexOf(SkhdMode.name) >= 0 ? SkhdMode.name : ""
 
-    // Position, as mode.jsx's className: top 3px, left calc(50% - 220px).
-    property real top: 3
-    property real fromCentre: -220
+    // Pinned to the top-left and vertically centred on the menu-bar strip
+    // via DeskWidget.menuBarCenterTop, so notched and plain displays both
+    // line up without per-widget offsets.
+    property real leftMargin: 7
     property int fade: 200
 
     Variants {
@@ -30,8 +31,8 @@ Scope {
             animate: false
             visible: insetsKnown && badge.opacity > 0
 
-            top: root.top
-            left: modelData.width / 2 + root.fromCentre
+            top: menuBarCenterTop(badge.implicitHeight)
+            left: root.leftMargin
             implicitWidth: badge.implicitWidth
             implicitHeight: badge.implicitHeight
 

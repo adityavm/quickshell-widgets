@@ -26,6 +26,36 @@ PanelWindow {
     // lands off the target screen and Qt pins it to the primary for good.
     readonly property var inset: modelData ? Screens.insets(modelData) : ({ top: 0, bottom: 0, left: 0, right: 0 })
 
+    // Menu-bar strip metrics, shared by every widget that places itself in
+    // the top band (TopStack, Mode, etc). The strip is the screen's top
+    // inset — `menuBarHeight` — which is ~24pt on a plain menu bar and
+    // ~32-38pt on a MacBook's safe-area/notch. When the menu bar
+    // auto-hides the inset is 0 and we fall back to `menuBarFallback` so
+    // top-band widgets still have somewhere to live.
+    property real menuBarFallback: 24
+    // Top insets taller than this mark a notched display; plain menu bars
+    // sit well under it.
+    property real notchInsetThreshold: 30
+    // Height of the strip macOS draws menu-bar text in, regardless of a
+    // notch. On notched displays the full top inset is taller than this
+    // (the extra is the notch safe-area above the text); the visible text
+    // region hugs the bottom of the strip.
+    property real menuBarTextHeight: 24
+    readonly property real menuBarHeight: inset.top > 0 ? inset.top : menuBarFallback
+    readonly property bool menuBarNotched: inset.top > notchInsetThreshold
+    // Vertical midline of the menu-bar text region in screen coordinates.
+    // On a notched display that's the midline of the bottom `menuBarTextHeight`
+    // points of the strip; otherwise it's just the strip's midline.
+    readonly property real menuBarTextCenter: menuBarNotched ? menuBarHeight - menuBarTextHeight / 2 : menuBarHeight / 2
+    // `top` value that vertically centres a child of height `h` on the
+    // menu-bar text region's midline. Use this instead of hard-coding
+    // offsets so notched and plain displays both line up with the clock.
+    // Clamped to >= 0: a child taller than the strip (e.g. a 26pt badge in
+    // a 24pt plain menu bar) would otherwise be pushed off the screen.
+    function menuBarCenterTop(h: real): real {
+        return Math.max(0, menuBarTextCenter - h / 2);
+    }
+
     // True once real insets for this screen are known. The default `visible`
     // binding below is gated on it so the layer surface isn't created with
     // the fallback zero inset — quickshell-macos locks a panel's geometry

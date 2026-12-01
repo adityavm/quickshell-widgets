@@ -13,8 +13,8 @@ import Quickshell.Wayland
 // notched MacBook) so it reads as a replacement for the system menu bar.
 // Widgets sit vertically centred within it. OmniWM's own top outer gap keeps
 // a tiled window far enough below the stack for the FocusRing to fit under
-// it without eating into the strip; `fallbackHeight` covers displays whose
-// menu bar auto-hides (inset.top == 0).
+// it without eating into the strip; DeskWidget's `menuBarFallback` covers
+// displays whose menu bar auto-hides (inset.top == 0).
 //
 // On a display with a notch (detected from the top inset being taller than a
 // plain menu bar) the stack's inner edge sits `notchHalfGap` points off
@@ -40,22 +40,17 @@ DeskWidget {
     // between the two stacks).
     property real notchHalfGap: 120
     property real plainHalfGap: 40
-    // Top inset above this value marks a notched display. Plain menu bars are
-    // ~24pt; a MacBook's safe-area top is ~32-38pt.
-    property real notchInsetThreshold: 30
     property real spacing: 16
     property bool clickable: false
     // Outward thickness of the FocusRing around a focused window, in points.
     // Matches the shader's `3 * cell` with cell = FocusRing.dotSize (1.68).
     // Used only as a safety check below; see `safeBorder`.
     property real focusBorder: 3 * 1.68
-    // When the display's menu bar auto-hides (inset.top == 0), fall back to
-    // this many points so the widgets have somewhere to live.
-    property real fallbackHeight: 24
+    // DeskWidget exposes `menuBarFallback` (used when inset.top == 0) and
+    // `notchInsetThreshold`; override them on an instance if ever needed.
     default property alias widgets: row.data
 
-    readonly property bool notched: inset.top > notchInsetThreshold
-    readonly property real centerGap: notched ? notchHalfGap : plainHalfGap
+    readonly property real centerGap: menuBarNotched ? notchHalfGap : plainHalfGap
     // OmniWM's own top gap above a tiled window on this display. 0 until the
     // first display-changed event; DeskWidget's insetsKnown gate hides the
     // window until insets (and, in the same event, outer gaps) have landed.
@@ -63,12 +58,12 @@ DeskWidget {
         const key = modelData ? `${modelData.x},${modelData.y},${modelData.width},${modelData.height}` : "";
         return (OmniWM.outerGaps[key] ?? {}).top ?? 0;
     }
-    // The stack fills the menu-bar strip itself; where none shows we need a
-    // fallback. The focus ring sits below the strip inside OmniWM's outer
-    // gap, which has to be at least `focusBorder` points for the ring to
-    // clear the strip (OmniWM's default 28pt is comfortably above the
-    // ~5pt border).
-    readonly property real bandHeight: inset.top > 0 ? inset.top : fallbackHeight
+    // The stack fills the menu-bar strip itself; height comes from
+    // DeskWidget.menuBarHeight so a hidden menu bar still gets a fallback.
+    // The focus ring sits below the strip inside OmniWM's outer gap, which
+    // has to be at least `focusBorder` points for the ring to clear the
+    // strip (OmniWM's default 28pt is comfortably above the ~5pt border).
+    readonly property real bandHeight: menuBarHeight
 
     interactive: clickable
     // Always above the desktop level, so the named-mode backdrop (Planets) lies under it.
