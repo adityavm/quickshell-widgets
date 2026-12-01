@@ -25,7 +25,7 @@ Row {
     property int timeWeight: Font.Normal
     // Baskerville has a SemiBold, which CommitMono (installed only as Regular
     // and Bold) did not.
-    property int secondaryTimeWeight: Font.DemiBold
+    property int secondaryTimeWeight: Font.Normal
     // Size of the local time (the second zone's is 12).
     property int timeSize: 18
     // Vertical nudge for clock digits, so a pixel font whose glyphs sit high
