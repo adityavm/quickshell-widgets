@@ -21,6 +21,10 @@ Item {
 
     readonly property int count: Meetings.outlookUpcomingCount
     readonly property bool inMeeting: Meetings.outlookInMeeting
+    readonly property int minsLeft: Meetings.outlookMinsLeft
+    // "12m" under the hour, "1h12m" above. 0 renders as "0m" so the pill
+    // doesn't blink out a beat before the meeting actually ends.
+    readonly property string minsLeftText: minsLeft < 0 ? "" : minsLeft < 60 ? (minsLeft + "m") : (Math.floor(minsLeft / 60) + "h" + (minsLeft % 60) + "m")
     readonly property real nextStart: Meetings.outlookNextStart
     readonly property real minsToNext: nextStart > 0 ? (nextStart - Meetings.now) / 60000 : -1
     readonly property bool soon: minsToNext >= 0 && minsToNext <= 10
@@ -69,7 +73,7 @@ Item {
             font.family: root.errored || root.stale ? root.font : root.numberFont
             font.pixelSize: root.fontSize
             font.features: { "tnum": 1 }
-            text: root.errored ? "cal?" : root.stale ? "?" : String(root.count || 0)
+            text: root.errored ? "cal?" : root.stale ? "?" : root.inMeeting ? root.minsLeftText : String(root.count || 0)
             color: root.inMeeting ? "white" : root.errored ? Theme.palette.red : root.soon || root.stale ? Theme.palette.rose : Theme.palette.fg1
         }
 

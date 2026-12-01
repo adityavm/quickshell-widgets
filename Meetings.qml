@@ -46,13 +46,21 @@ Singleton {
         }
         return 0;
     }
-    readonly property bool outlookInMeeting: {
+    readonly property bool outlookInMeeting: outlookCurrentEnd > 0
+    // End time (ms) of the meeting currently in progress, 0 if none. If
+    // several overlap, pick the one that ends soonest — that's the next
+    // deadline the user actually cares about.
+    readonly property real outlookCurrentEnd: {
+        let soonest = 0;
         for (const e of outlook) {
-            if (e.start <= now && e.end > now)
-                return true;
+            if (e.start <= now && e.end > now) {
+                if (soonest === 0 || e.end < soonest)
+                    soonest = e.end;
+            }
         }
-        return false;
+        return soonest;
     }
+    readonly property real outlookMinsLeft: outlookCurrentEnd > 0 ? Math.max(0, Math.ceil((outlookCurrentEnd - now) / 60000)) : -1
     readonly property int outlookUpcomingCount: {
         const end = endOfToday();
         let n = 0;
