@@ -60,9 +60,6 @@ Item {
     Rectangle {
         id: pill
         anchors.verticalCenter: parent.verticalCenter
-        // Nudged down by the same 2pt as the battery pips and the clocks,
-        // so the glyphs sit on the clocks' optical centre line.
-        anchors.verticalCenterOffset: 2
         // 6pt padding either side of the icons, 6pt top and bottom.
         implicitWidth: row.implicitWidth + 12
         implicitHeight: row.implicitHeight + 12
