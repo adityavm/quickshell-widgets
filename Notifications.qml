@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Wayland
 
 // The visible side of Notify: a column stacking downwards from the top-right
@@ -10,6 +11,12 @@ import Quickshell.Wayland
 DeskWidget {
     id: root
 
+    // Lives on the primary. DeskWidget.modelData no longer falls back to
+    // Quickshell.screens[0] on its own (that fallback caused secondaries to
+    // briefly read the primary's inset during construction and pin
+    // off-screen), so we set it here explicitly.
+    modelData: Quickshell.screens[0]
+
     // Placement: top-right corner, offset in points.
     property real topOffset: 36
     property real rightOffset: 12
@@ -19,7 +26,10 @@ DeskWidget {
     top: topOffset
     right: rightOffset
     // Above every window, like a real notification banner.
-    deskLayer: WlrLayer.Top
+    // Overlay, not Top, so banners stay above the Dock. Top now maps to the
+    // Floating window level, which sits below the Dock (where the focus ring
+    // and other Top-layer surfaces want to be).
+    deskLayer: WlrLayer.Overlay
     // Click-through while nothing is shown, so the top-right isn't a dead zone.
     interactive: Notify.model.count > 0
     implicitWidth: cardWidth
