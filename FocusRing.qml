@@ -64,6 +64,7 @@ Scope {
 
             DeskWidget {
                 modelData: display.modelData
+                deskLayer: WlrLayer.Top
                 top: 0
                 left: 0
                 right: 0
