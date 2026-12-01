@@ -29,8 +29,20 @@ PanelWindow {
     // Not a binding: a binding on Screens.ready(screen) loops because
     // PanelWindow re-evaluates `screen` when `visible` toggles. Instead, we
     // watch OmniWM.insets and the probe's output and flip this once.
+    //
+    // Also gated on a 2 s settle timer: when a display is attached, Cocoa
+    // (and so OmniWM / the osascript probe) see the new screen before Qt's
+    // QScreen registry does. If we reveal before Qt agrees the screen
+    // exists, Qt logs `Window position ... outside any known screen, using
+    // primary screen` and pins the panel to the primary for good (same
+    // geometry-locked-at-creation trap as the menu-bar case). 2 s is enough
+    // for Qt to catch up in every attach path seen so far (hot-plug, DP
+    // alt-mode, sleep/wake).
     property bool insetsKnown: false
+    property bool _settled: false
     function _checkInsets() {
+        if (!_settled)
+            return;
         if (!insetsKnown && Screens.ready(modelData ?? Quickshell.screens[0]))
             insetsKnown = true;
     }
@@ -42,7 +54,16 @@ PanelWindow {
         target: Screens
         function onByGeometryChanged() { root._checkInsets(); }
     }
-    Component.onCompleted: _checkInsets()
+    Timer {
+        id: settleTimer
+        interval: 2000
+        repeat: false
+        onTriggered: {
+            root._settled = true;
+            root._checkInsets();
+        }
+    }
+    Component.onCompleted: settleTimer.start()
     property Region clickThrough: Region {}
 
     // Set by Variants { model: Quickshell.screens }: one widget per display,
