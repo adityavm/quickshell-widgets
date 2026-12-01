@@ -61,6 +61,16 @@ ShellRoot {
                     timeSize: numberSize
                 }
 
+                // Pixel glyphs for the Corne keyboard and AirPods, each
+                // shown only while that device is connected. Sits just
+                // inside the battery pips.
+                // Pixel glyphs for the Corne keyboard and AirPods, in a
+                // rounded pill tinted relative to the wallpaper beneath it.
+                // Each glyph appears only while that device is connected.
+                Bluetooth {
+                    screen: display.modelData
+                }
+
                 Battery {
                     // A widget can widen its own gaps, e.g.:
                     // Layout.leftMargin: 8
