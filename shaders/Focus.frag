@@ -44,7 +44,11 @@ float along(vec2 q, vec2 extent) {
 vec2 shimmer(vec2 c, vec4 rect) {
     if (rect.z <= 0.0) return vec2(0.0);
     float d = outside(c - rect.xy - rect.zw * 0.5, rect.zw * 0.5, corner);
-    if (d < 0.0 || d > 10.0 - cell * 0.5) return vec2(0.0);
+    // d is the distance from a dot's centre to the rect's edge. The shader
+    // paints the whole cell x cell square around that centre, so a dot with
+    // d in [0, cell/2) spills half-a-cell inside the window. Require the
+    // whole cell to sit outside.
+    if (d < cell * 0.5 || d > 10.0 - cell * 0.5) return vec2(0.0);
     float s = along(c - rect.xy, rect.zw);
     float flow = 0.42 + 0.34 * sin(s * 0.021 - time * 1.9) + 0.2 * sin(s * 0.057 + time * 1.1);
     // The ring is 3 to 4 dots thick, whatever the dot's size; d is measured at
