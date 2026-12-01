@@ -64,7 +64,13 @@ Scope {
 
             DeskWidget {
                 modelData: display.modelData
-                deskLayer: WlrLayer.Top
+                // Sit above overlapping unfocused windows in steady state so
+                // the ring shows in the gaps between them. During a focus
+                // transition (flock / gather / out) drop to Background: the
+                // new window's paint can trail OmniWM's focus frame by a
+                // frame or two, and in that gap a Top-layer ring looks like
+                // it is floating over the incoming window.
+                deskLayer: FocusState.doing === "rest" ? WlrLayer.Top : WlrLayer.Background
                 top: 0
                 left: 0
                 right: 0
