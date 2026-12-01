@@ -18,13 +18,25 @@ PanelWindow {
     // Desktop level by default; WlrLayer.Top puts a widget above windows.
     property int deskLayer: WlrLayer.Background
 
-    // Keyed on modelData, not `screen`: `screen` falls back to the primary
-    // when modelData hasn't been assigned yet by Variants, so a binding on
-    // `screen` briefly returns the primary's inset for every widget during
-    // construction. If that stale -primary.inset.top leaks into the margin
-    // binding before modelData settles, the panel's first setGeometry call
-    // lands off the target screen and Qt pins it to the primary for good.
-    readonly property var inset: modelData ? Screens.insets(modelData) : ({ top: 0, bottom: 0, left: 0, right: 0 })
+    // Sticky mirror of modelData. Once Variants has handed us a real screen,
+    // we keep it, even if Variants briefly nulls modelData during a model
+    // reshuffle on display attach/detach — those transients would otherwise
+    // yank `screen: modelData` to null and let quickshell-macos tear the
+    // panel's native window down. If Variants really is destroying the
+    // widget (the screen left for good), Component.onDestruction fires and
+    // nothing lingers. For the Built-in display, which never leaves, the
+    // mirror just matches reality from the first modelDataChanged onwards.
+    property var _stickyModelData: null
+    onModelDataChanged: {
+        if (modelData !== null)
+            _stickyModelData = modelData;
+        _checkInsets();
+    }
+
+    // Keyed on `_stickyModelData`, not `screen`: `screen` would otherwise
+    // fall back to the primary during construction, and a stale primary.inset
+    // then leaks into the margin binding, pinning the panel off-screen.
+    readonly property var inset: _stickyModelData ? Screens.insets(_stickyModelData) : ({ top: 0, bottom: 0, left: 0, right: 0 })
 
     // Menu-bar strip metrics, shared by every widget that places itself in
     // the top band (TopStack, Mode, etc). The strip is the screen's top
@@ -73,10 +85,9 @@ PanelWindow {
     // screen on a widget meant for the secondary.
     property bool insetsKnown: false
     function _checkInsets() {
-        if (!insetsKnown && modelData && Screens.ready(modelData))
+        if (!insetsKnown && _stickyModelData && Screens.ready(_stickyModelData))
             insetsKnown = true;
     }
-    onModelDataChanged: _checkInsets()
     Connections {
         target: OmniWM
         function onInsetsChanged() { root._checkInsets(); }
@@ -92,9 +103,8 @@ PanelWindow {
     // each on its own. Outside one, the widget goes on the primary display.
     property var modelData: null
 
-    // No fallback to Quickshell.screens[0]: see inset. A DeskWidget without
-    // modelData stays unpositioned and hidden.
-    screen: modelData
+    // Bound to the sticky mirror, not the live modelData: see _stickyModelData.
+    screen: _stickyModelData
     visible: root.insetsKnown
     color: "transparent"
     mask: interactive ? null : clickThrough
