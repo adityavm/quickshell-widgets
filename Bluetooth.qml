@@ -60,6 +60,8 @@ Item {
     Rectangle {
         id: pill
         anchors.verticalCenter: parent.verticalCenter
+        // Nudge the whole widget down 2pt to sit nicely with its neighbours.
+        anchors.verticalCenterOffset: 2
         // 6pt padding either side of the icons, 6pt top and bottom.
         implicitWidth: row.implicitWidth + 12
         implicitHeight: row.implicitHeight + 12
