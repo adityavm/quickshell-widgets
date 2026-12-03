@@ -66,7 +66,12 @@ void main() {
     if (adapt > 0.5)
         color = texture(behind, c / size).r < lightBelow ? inkLight : inkDark;
     vec2 tone = shimmer(c, now) * nowGain + shimmer(c, was) * wasGain;
-    float order = fract(dot(dot_, vec2(0.7548776662, 0.5698402910))) * 0.94 + 0.03;
+    // Base ordered dither per dot, plus a slow per-dot temporal jitter so
+    // the on/off pattern breathes a little instead of locking to the flow.
+    float h1 = fract(dot(dot_, vec2(0.7548776662, 0.5698402910)));
+    float h2 = fract(sin(dot(dot_, vec2(12.9898, 78.233))) * 43758.5453);
+    float twinkle = 0.5 + 0.5 * sin(time * 0.9 + h2 * 6.2831853);
+    float order = (mix(h1, twinkle, 0.25)) * 0.94 + 0.03;
     // Ring dots are full ink; glow dots are fainter.
     fragColor = tone.x > order ? color * qt_Opacity : (tone.y > order ? color * (0.4 * qt_Opacity) : vec4(0.0));
 }
