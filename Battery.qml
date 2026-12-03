@@ -26,7 +26,7 @@ Item {
         charging: root.device?.state === UPowerDeviceState.Charging
         low: percent < root.lowBelow
         lit: Theme.palette.fg1
-        unlit: Theme.palette.bg3
+        unlit: Theme.palette.fg0
         lowColor: Theme.palette.red
     }
 }

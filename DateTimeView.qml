@@ -131,6 +131,7 @@ Row {
             hours: view.local.hours
             mins: view.local.mins
             size: view.timeSize
+            color: view.fg2
         }
     }
 

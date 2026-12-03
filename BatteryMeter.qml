@@ -42,6 +42,58 @@ Row {
             width: head ? 12 : 8
             height: 12
 
+            // Dotted outline around the active (head) pip, drawn in the same
+            // style as the active-workspace underline: shaders/Dots.frag's
+            // 1 px checkerboard, masked to a ring so it reads as a border.
+            Loader {
+                anchors.centerIn: parent
+                active: pip.head
+                sourceComponent: Item {
+                    id: ring
+                    width: 14
+                    height: 14
+
+                    // The checker pattern, filling the box; only visible
+                    // through the ring mask below.
+                    Item {
+                        id: pattern
+                        anchors.fill: parent
+                        layer.enabled: true
+                        visible: false
+                        ShaderEffect {
+                            anchors.fill: parent
+                            property size size: Qt.size(width, height)
+                            property color color: Theme.palette.rose
+                            property real dot: 1
+                            fragmentShader: Qt.resolvedUrl("shaders/Dots.frag.qsb")
+                        }
+                    }
+
+                    // Ring-shaped alpha: a circle with a transparent fill.
+                    Item {
+                        id: ringMask
+                        anchors.fill: parent
+                        layer.enabled: true
+                        visible: false
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: width / 2
+                            color: "transparent"
+                            border.width: 2
+                            border.color: "white"
+                            antialiasing: true
+                        }
+                    }
+
+                    MultiEffect {
+                        anchors.fill: parent
+                        source: pattern
+                        maskEnabled: true
+                        maskSource: ringMask
+                    }
+                }
+            }
+
             // box-shadow: 0 0 5px. CSS never paints an outer shadow inside the
             // element's own box, so the glow is cut out where the dot is; without
             // that it would fill the head's hole.
