@@ -53,7 +53,7 @@ PanelWindow {
     // (the extra is the notch safe-area above the text); the visible text
     // region hugs the bottom of the strip.
     property real menuBarTextHeight: 24
-    readonly property real menuBarHeight: inset.top > 0 ? inset.top : menuBarFallback
+    readonly property real menuBarHeight: (inset.top > 0 ? inset.top : menuBarFallback) + 1
     readonly property bool menuBarNotched: inset.top > notchInsetThreshold
     // Vertical midline of the menu-bar text region in screen coordinates.
     // On a notched display that's the midline of the bottom `menuBarTextHeight`
