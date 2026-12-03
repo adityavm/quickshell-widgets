@@ -88,7 +88,7 @@ Item {
             Layout.preferredWidth: nextText.implicitWidth + 10
             Layout.preferredHeight: 16
             radius: 4
-            color: Qt.rgba(1, 1, 1, 0.08)
+            color: Qt.alpha(Theme.palette.fg, 0.08)
 
             Text {
                 id: nextText

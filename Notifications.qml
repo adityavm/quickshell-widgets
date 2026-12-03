@@ -57,8 +57,8 @@ DeskWidget {
                 Layout.preferredWidth: root.cardWidth
                 implicitHeight: content.implicitHeight + 16
                 radius: 6
-                color: "#1d1d1d"
-                border.color: "#2a2a2a"
+                color: Theme.palette.bg0
+                border.color: Theme.palette.bg1
                 border.width: 1
                 opacity: 0
                 scale: 0.98
@@ -103,7 +103,7 @@ DeskWidget {
                     Text {
                         Layout.fillWidth: true
                         text: card.title
-                        color: "#e8e8e8"
+                        color: Theme.palette.fg
                         font.family: Theme.numeral
                         font.pointSize: 11
                         font.weight: Font.DemiBold
@@ -113,7 +113,7 @@ DeskWidget {
                     Text {
                         Layout.fillWidth: true
                         text: card.body
-                        color: "#c8c8c8"
+                        color: Theme.palette.fg1
                         font.family: Theme.sans
                         font.pointSize: 11
                         wrapMode: Text.Wrap
@@ -122,7 +122,7 @@ DeskWidget {
                     Text {
                         Layout.fillWidth: true
                         text: card.subtitle
-                        color: "#9a9a9a"
+                        color: Theme.palette.muted
                         font.family: Theme.sans
                         font.pointSize: 11
                         wrapMode: Text.Wrap

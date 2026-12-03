@@ -12,6 +12,9 @@ ShellRoot {
     // on a hot-reload); widgets can also call Notify.send(title, body).
     Notifications {}
 
+    // Reloads everything when the Mac wakes from sleep.
+    WakeReload {}
+
     // One of everything inside per display: a Variants over the screens makes
     // a copy for each, and each stack goes on its display.
     Variants {

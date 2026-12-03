@@ -143,6 +143,7 @@ taken out. "Cost" is the difference.
 | `Notifications` | Firing 1 banner/sec for 30 s, cards animating in and dismissing | ≈ 11% total (+4–5% over idle baseline, per-banner animation + ListModel churn) | ≈ 625 MB while active, drops back once the stack empties | Only while banners are on screen | 2026-11-30 |
 | `Workspaces`, `DateTime`, `Battery`, `Mode`, `WorkspaceOverlay`, `EmptyDesk` | | not measured yet | | | |
 | `Bluetooth` | Default mode, Corne keyboard and AirPods both connected, no animation | within noise (6.1% with vs 5.9% without) | within noise (540 MB with vs 542 MB without) | A 15 s poll of `system_profiler SPBluetoothDataType -json` (~200 ms per run) | 2026-12-01 |
+| `WakeReload` | Awake, idle (one `osascript` child blocked on the wake notification) | none in the shell | none in the shell; the child is a few MB | Nothing in the shell: no timers or polling; the child waits on `NSWorkspaceDidWakeNotification`. Each wake costs one full reload, 3 s after waking | 2026-12-04 |
 
 The shell as a whole, in named mode on an empty desk, was 4.5% CPU and 166 MB.
 To fill in a row: measure with the widget in, then out, in each state it
