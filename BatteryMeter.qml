@@ -9,6 +9,8 @@ Row {
 
     property int percent: 0
     property bool charging: false
+    // On mains power, charging or not (e.g. full); shows the head's outline.
+    property bool pluggedIn: false
     property color lit: "white"
     property color unlit: "gray"
     // When set, the head (the leftmost lit pip) is drawn in lowColor.
@@ -37,6 +39,12 @@ Row {
             readonly property bool on: meter.isLit(modelData)
             readonly property bool head: on && !meter.isLit(modelData + 1)
             readonly property color tint: !on ? meter.unlit : (head && meter.low ? meter.lowColor : meter.lit)
+            // 0..1 size of the outline; eased so it grows from, and shrinks
+            // back into, the pip's centre.
+            property real ringGrowth: head && meter.pluggedIn ? 1 : 0
+            Behavior on ringGrowth {
+                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+            }
 
             // 8×12 box; the head also had 2px margins either side.
             width: head ? 12 : 8
@@ -45,13 +53,16 @@ Row {
             // Dotted outline around the active (head) pip, drawn in the same
             // style as the active-workspace underline: shaders/Dots.frag's
             // 1 px checkerboard, masked to a ring so it reads as a border.
+            // Only shown while on power; unloaded once it has shrunk away.
             Loader {
                 anchors.centerIn: parent
-                active: pip.head
+                active: pip.ringGrowth > 0
                 sourceComponent: Item {
                     id: ring
-                    width: 14
-                    height: 14
+                    // Resized rather than scaled, so the 1 px dots and 2 px
+                    // ring stay crisp; even sizes keep it pixel-centred.
+                    width: 2 * Math.round(7 * pip.ringGrowth)
+                    height: width
 
                     // The checker pattern, filling the box; only visible
                     // through the ring mask below.

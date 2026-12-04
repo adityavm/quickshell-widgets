@@ -24,6 +24,7 @@ Item {
         anchors.verticalCenterOffset: 2
         percent: Math.round((root.device?.percentage ?? 0) * 100)
         charging: root.device?.state === UPowerDeviceState.Charging
+        pluggedIn: root.device?.isPresent === true && !UPower.onBattery
         low: percent < root.lowBelow
         lit: Theme.palette.fg1
         unlit: Theme.palette.fg0
