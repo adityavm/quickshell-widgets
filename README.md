@@ -65,6 +65,9 @@ Everything is set in `shell.qml`:
   strip) versus a plain display (`plainHalfGap`, default 40pt, a visual gap
   between the two stacks). `notchInsetThreshold` (default 30pt) picks which
   of the two a given display gets. Both are `TopStack` with `side` set.
+- `focusStyle` — the focus ring: `"techno"` (`TechnoRing`: + marks at the
+  focused window's corners over a hatched quad) or `"dots"` (`FocusRing`: the
+  dithered ring of light). Only the chosen one is loaded.
 - `Workspaces { fontSize; spacing; fontFamily }` — the numbers' size, gap and
   font (the theme's serif by default).
 - `Battery { lowBelow }` — the percentage below which the head pip turns red.

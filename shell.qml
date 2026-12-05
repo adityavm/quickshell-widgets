@@ -97,14 +97,23 @@ ShellRoot {
 
     // A dithered ring of light round the focused window, in the gaps between
     // windows; its dots fly to the next window when focus moves.
-    // Disabled while TechnoRing is tried out; put it back to restore.
-    // FocusRing {
-    //     corner: 10
-    // }
+    // The focus ring's style: "techno" (+ marks at the focused window's
+    // corners over a hatched quad, growing from its centre) or "dots" (a
+    // dithered ring of light whose dots fly to the next window). Only the
+    // chosen one is loaded.
+    readonly property string focusStyle: "techno"
 
-    // EXPERIMENT: + marks at the focused window's corners, growing out from
-    // its centre over a hatched quad when focus moves.
-    TechnoRing {}
+    LazyLoader {
+        active: focusStyle === "dots"
+        FocusRing {
+            corner: 10
+        }
+    }
+
+    LazyLoader {
+        active: focusStyle === "techno"
+        TechnoRing {}
+    }
 
     // The workspace's number, while it has no windows.
     EmptyDesk {
