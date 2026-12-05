@@ -27,7 +27,8 @@ Item {
         pluggedIn: root.device?.isPresent === true && !UPower.onBattery
         low: percent < root.lowBelow
         lit: Theme.palette.fg1
-        unlit: Theme.palette.fg0
+        // muted, not fg0: in dark mode fg0 is brighter than fg1.
+        unlit: Theme.palette.muted
         lowColor: Theme.palette.red
     }
 }
