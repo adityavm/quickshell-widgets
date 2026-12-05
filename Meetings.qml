@@ -98,8 +98,10 @@ Singleton {
             })();
         const seen = {};
         const out = [];
-        for (const e of [].concat(outlook, ical)) {
-            if (!e || e.start < dayStart || e.start > dayEnd)
+        // Qualify with root.: an unqualified name can resolve to an object id
+        // instead of the property (it used to pick up the icalBuddy Process).
+        for (const e of [].concat(root.outlook, root.ical)) {
+            if (!e || typeof e.start !== "number" || e.start < dayStart || e.start > dayEnd)
                 continue;
             // Collapse the Outlook and iCal copies of the same meeting.
             const key = Math.round(e.start / 60000) + "/" + (e.subject || "").toLowerCase().trim();
@@ -196,11 +198,11 @@ Singleton {
         running: true
         repeat: true
         triggeredOnStart: true
-        onTriggered: ical.running = true
+        onTriggered: icalProc.running = true
     }
 
     Process {
-        id: ical
+        id: icalProc
         // -b "" no bullet, -nc no calendar name, -npn no property names,
         // -iep title,datetime,notes,url so we can pull the Teams meeting URL
         // out of each event's body. Non-indented lines start a new event; the
@@ -212,7 +214,16 @@ Singleton {
                     const out = [];
                     const lines = text.split("\n");
                     const today = new Date();
-                    const timeRe = /(\d{1,2}):(\d{2})(?:\s*-\s*(\d{1,2}):(\d{2}))?/;
+                    // 24-hour ("14:00") or 12-hour ("2:00 PM"), with an
+                    // optional "- end" in the same format.
+                    const timeRe = /(\d{1,2}):(\d{2})\s*([AaPp][Mm])?(?:\s*-\s*(\d{1,2}):(\d{2})\s*([AaPp][Mm])?)?/;
+                    const hour24 = (h, ap) => {
+                        h = parseInt(h, 10);
+                        if (!ap)
+                            return h;
+                        const pm = /p/i.test(ap);
+                        return (h % 12) + (pm ? 12 : 0);
+                    };
 
                     // Group into events: a non-indented non-blank line is a
                     // title, every following indented line belongs to it.
@@ -243,8 +254,8 @@ Singleton {
                         }
                         if (!tm)
                             continue;
-                        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(tm[1], 10), parseInt(tm[2], 10), 0, 0);
-                        const end = tm[3] !== undefined ? new Date(today.getFullYear(), today.getMonth(), today.getDate(), parseInt(tm[3], 10), parseInt(tm[4], 10), 0, 0) : new Date(start.getTime() + 3600 * 1000);
+                        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate(), hour24(tm[1], tm[3]), parseInt(tm[2], 10), 0, 0);
+                        const end = tm[4] !== undefined ? new Date(today.getFullYear(), today.getMonth(), today.getDate(), hour24(tm[4], tm[6] || tm[3]), parseInt(tm[5], 10), 0, 0) : new Date(start.getTime() + 3600 * 1000);
                         out.push({
                             start: start.getTime(),
                             end: end.getTime(),
