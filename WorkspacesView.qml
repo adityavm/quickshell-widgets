@@ -4,6 +4,10 @@ import QtQuick
 // rest muted. The underline slides to a newly selected workspace. Beside each
 // number, a dot for every app with windows on that workspace (`apps`),
 // centred on the digits.
+//
+// The view is as tall as the numbers alone: the underline hangs below it,
+// outside the layout, so centring the view centres the numbers (and they line
+// up with the clock, which is centred the same way).
 Item {
     id: view
 
@@ -20,10 +24,12 @@ Item {
     property int fontSize: 16
     property real spacing: 12
     // The underline is dithered: rows of square dots in a checkerboard. Its
-    // dot size, how many rows, and its gap below the numbers' baseline.
+    // dot size, how many rows, and its gap below the numbers' baseline. The
+    // pixel font's ink runs half a point past the baseline, so 2.5 leaves 2pt
+    // clear between the digits and the underline.
     property real underlineDot: 1
     property int underlineRows: 2
-    property real underlineGap: 3
+    property real underlineGap: 2.5
     readonly property real underline: underlineDot * underlineRows
 
     // Extra room around each number that still counts as clicking it.
@@ -55,7 +61,8 @@ Item {
     readonly property Item selectedItem: numbers.count > 0 && selectedIndex >= 0 ? numbers.itemAt(selectedIndex) : null
 
     implicitWidth: row.implicitWidth
-    implicitHeight: row.implicitHeight + underlineGap + underline
+    // The numbers only; the underline is drawn below, out of the layout.
+    implicitHeight: row.implicitHeight
 
     Row {
         id: row

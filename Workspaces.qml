@@ -20,8 +20,10 @@ Item {
 
     WorkspacesView {
         id: view
-        // Nudged down by the same 2pt as DateTimeView's clocks, so Baskerville's
-        // high-sitting numerals land on the same optical centre as the time.
+        // Centred and nudged down exactly as DateTimeView's clocks are
+        // (clockOffsetY), so in the same font the numbers sit on the time's
+        // line. The view's height is the numbers' alone; the underline hangs
+        // below.
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 2
         workspaces: OmniWM.workspacesOn(root.screen)
