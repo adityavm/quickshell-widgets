@@ -1,0 +1,229 @@
+import QtQuick
+import Quickshell
+import Quickshell.Wayland
+
+// EXPERIMENT: a "techno" focus marker, standing in for FocusRing while it is
+// tried out. A + at each corner of the focused window; when focus moves they
+// grow out from the new window's centre to its corners, the quad between them
+// hatched. It grows over the windows; once landed the focused window is cut
+// out of the hatch, so it reads as lying under that window but over any
+// window it overlaps. One surface per display, released while nothing
+// is focused. Nothing runs at rest: no timers, no polling of its own.
+Scope {
+    id: root
+
+    // Half the length of a +'s arm, and its thickness, in points.
+    property real arm: 4
+    property real stroke: 1
+    // How much bigger than the window the quad is, on each side.
+    property real outset: 4
+    // The windows' corner radius, for the cut-out (measured on a Rex window).
+    property real corner: 14
+    property int growMs: 220
+    // Hatch line gap and thickness (points), and its strength.
+    property real hatchSpacing: 4
+    property real hatchThickness: 1
+    // Stronger in light mode, where the ink is dark on a light desk.
+    property real hatchOpacity: Theme.dark ? 0.45 : 1
+
+    readonly property bool moded: SkhdMode.name !== "" && SkhdMode.name !== "default"
+    readonly property color ink: moded ? Theme.palette.red : Theme.palette.fg
+
+    // The focused window, in Qt's global coordinates.
+    readonly property var seen: OmniWM.focusWindow
+    property string shownId: ""
+    property rect target: Qt.rect(0, 0, 0, 0)
+    property real grow: 1
+    property real shown: 0
+    Behavior on shown {
+        NumberAnimation {
+            duration: 200
+        }
+    }
+
+    function onScreen(w: var): real {
+        let area = 0;
+        for (const screen of Quickshell.screens) {
+            const across = Math.min(w.x + w.width, screen.x + screen.width) - Math.max(w.x, screen.x);
+            const down = Math.min(w.y + w.height, screen.y + screen.height) - Math.max(w.y, screen.y);
+            if (across > 0 && down > 0)
+                area += across * down;
+        }
+        return area / Math.max(1, w.width * w.height);
+    }
+    function follow(): void {
+        // Still sliding in from off screen: wait for it.
+        if (seen && onScreen(seen) <= 0.3)
+            return;
+        const id = seen ? seen.id : "";
+        if (!seen) {
+            shownId = "";
+            shown = 0;
+            return;
+        }
+        target = Qt.rect(seen.x, seen.y, seen.width, seen.height);
+        shown = 1;
+        if (id === shownId)
+            return; // same window moved or resized: the marks just follow
+        shownId = id;
+        intro.restart();
+    }
+    onSeenChanged: follow()
+    Component.onCompleted: follow()
+
+    // Random blinks at rest: a + (0 to 3) or the hatch (4) drops out briefly,
+    // sometimes twice. One timer, rescheduled at random, while landed.
+    property int blinkWhich: -1
+    property real blinkLevel: 1
+    property Timer blinker: Timer {
+        interval: 1200
+        running: root.shown > 0 && !root.intro.running
+        repeat: true
+        onTriggered: {
+            interval = 400 + Math.random() * 2000;
+            root.blinkWhich = Math.random() < 0.25 ? 4 : Math.floor(Math.random() * 4);
+            root.blinkTwice = Math.random() < 0.35;
+            root.blink.restart();
+        }
+    }
+    property bool blinkTwice: false
+    property SequentialAnimation blink: SequentialAnimation {
+        PropertyAction {
+            target: root
+            property: "blinkLevel"
+            value: root.blinkWhich === 4 ? 0.3 : 0
+        }
+        PauseAnimation {
+            duration: 60 + Math.random() * 60
+        }
+        PropertyAction {
+            target: root
+            property: "blinkLevel"
+            value: 1
+        }
+        PauseAnimation {
+            duration: root.blinkTwice ? 70 : 0
+        }
+        PropertyAction {
+            target: root
+            property: "blinkLevel"
+            value: root.blinkTwice ? (root.blinkWhich === 4 ? 0.3 : 0) : 1
+        }
+        PauseAnimation {
+            duration: root.blinkTwice ? 50 : 0
+        }
+        PropertyAction {
+            target: root
+            property: "blinkLevel"
+            value: 1
+        }
+    }
+
+    property NumberAnimation intro: NumberAnimation {
+        target: root
+        property: "grow"
+        from: 0
+        to: 1
+        duration: root.growMs
+        easing.type: Easing.OutCubic
+    }
+
+    Variants {
+        model: Quickshell.screens
+
+        Scope {
+            id: display
+            required property var modelData
+
+            // The marks' quad on this screen: the window, pushed out by `outset`,
+            // scaled about its centre by `grow`.
+            readonly property real cx: root.target.x + root.target.width / 2 - modelData.x
+            readonly property real cy: root.target.y + root.target.height / 2 - modelData.y
+            readonly property real hw: (root.target.width / 2 + root.outset) * root.grow
+            readonly property real hh: (root.target.height / 2 + root.outset) * root.grow
+            // Rounded once, so the hatch and the + marks share the same corners.
+            readonly property real qx: Math.round(cx - hw)
+            readonly property real qy: Math.round(cy - hh)
+            readonly property real qw: Math.round(hw * 2)
+            readonly property real qh: Math.round(hh * 2)
+            readonly property bool touches: root.target.width > 0 && cx + hw + root.arm > 0 && cy + hh + root.arm > 0 && cx - hw - root.arm < modelData.width && cy - hh - root.arm < modelData.height
+
+            DeskWidget {
+                modelData: display.modelData
+                // Above every window; the cut-out puts it under the focused one.
+                deskLayer: WlrLayer.Top
+                top: 0
+                left: 0
+                right: 0
+                bottom: 0
+                visible: insetsKnown && display.touches && (root.shown > 0 || root.intro.running)
+
+                Item {
+                    anchors.fill: parent
+                    opacity: root.shown
+
+                    ShaderEffect {
+                        x: display.qx
+                        y: display.qy
+                        width: display.qw
+                        height: display.qh
+                        visible: width > 0 && height > 0
+                        opacity: root.hatchOpacity * (root.blinkWhich === 4 ? root.blinkLevel : 1)
+                        property size size: Qt.size(width, height)
+                        property point origin: Qt.point(x, y)
+                        property real spacing: root.hatchSpacing
+                        property real thickness: root.hatchThickness
+                        property color ink: root.ink
+                        property vector4d hole: Qt.vector4d(root.target.x - display.modelData.x - x, root.target.y - display.modelData.y - y, root.target.width, root.target.height)
+                        property real holeRadius: root.corner
+                        // Uncut while growing; cut out once landed.
+                        property real holeGain: root.grow < 1 ? 1 : 0
+                        property real arm: root.arm
+                        property real stroke: root.stroke
+                        fragmentShader: Qt.resolvedUrl("shaders/Hatch.frag.qsb")
+                    }
+
+                    Repeater {
+                        model: [[-1, -1], [1, -1], [1, 1], [-1, 1]]
+
+                        Item {
+                            required property var modelData
+                            required property int index
+                            // The hatch's colour: the same ink at the same strength.
+                            opacity: root.hatchOpacity * (index === root.blinkWhich ? root.blinkLevel : 1)
+                            x: display.qx + (modelData[0] > 0 ? display.qw : 0)
+                            y: display.qy + (modelData[1] > 0 ? display.qh : 0)
+
+                            Rectangle {
+                                x: -root.arm
+                                y: -root.stroke / 2
+                                width: root.arm * 2
+                                height: root.stroke
+                                color: root.ink
+                                antialiasing: false
+                            }
+                            // The vertical arm in two halves, clear of the
+                            // crossing, so no pixel is drawn twice and brighter.
+                            Rectangle {
+                                x: -root.stroke / 2
+                                y: -root.arm
+                                width: root.stroke
+                                height: root.arm - root.stroke / 2
+                                color: root.ink
+                                antialiasing: false
+                            }
+                            Rectangle {
+                                x: -root.stroke / 2
+                                y: root.stroke / 2
+                                width: root.stroke
+                                height: root.arm - root.stroke / 2
+                                color: root.ink
+                                antialiasing: false
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
