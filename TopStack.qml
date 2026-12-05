@@ -41,6 +41,8 @@ DeskWidget {
     property real notchHalfGap: 120
     property real plainHalfGap: 40
     property real spacing: 16
+    // Points to raise the widgets above the strip's centre line (negative lowers).
+    property real lift: 0
     property bool clickable: false
     // Outward thickness of the FocusRing around a focused window, in points.
     // Matches the shader's `3 * cell` with cell = FocusRing.dotSize (1.68).
@@ -95,6 +97,7 @@ DeskWidget {
         // inner one; for a right stack it's the left edge.
         anchors.left: root.side === "right" ? parent.left : undefined
         anchors.right: root.side === "left" ? parent.right : undefined
+        y: -root.lift
         height: parent.height
         // Lay widgets out from the inner edge outwards, so the first widget
         // listed is nearest the centre.

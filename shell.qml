@@ -36,6 +36,8 @@ ShellRoot {
                 modelData: display.modelData
                 // Flush against the top edge; height fills the menu-bar gap.
                 top: 0
+                // Widgets sit 2pt above the strip's centre line.
+                lift: 2
                 // Takes clicks: the workspace numbers switch workspace.
                 clickable: true
                 spacing: 16
@@ -63,6 +65,8 @@ ShellRoot {
                 modelData: display.modelData
                 // Flush against the top edge; height fills the menu-bar gap.
                 top: 0
+                // Widgets sit 2pt above the strip's centre line.
+                lift: 2
                 // Gap between widgets, in points.
                 spacing: 16
 

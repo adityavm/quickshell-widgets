@@ -56,8 +56,9 @@ runs. To start it at login, see the LaunchAgent in quickshell-macos's README
 
 Everything is set in `shell.qml`:
 
-- `LeftStack` / `RightStack { top; spacing; notchHalfGap; plainHalfGap;
-  notchInsetThreshold }` — distance from the top of the full frame, the gap
+- `LeftStack` / `RightStack { top; lift; spacing; notchHalfGap; plainHalfGap;
+  notchInsetThreshold }` — distance from the top of the full frame, how far
+  the widgets sit above the strip's centre line (`lift`, in points), the gap
   between widgets (a widget can widen its own with `Layout.leftMargin` /
   `Layout.rightMargin`), and how far off the horizontal centre the inner edge
   sits on a notched display (`notchHalfGap`, default 120pt, clears the notch
