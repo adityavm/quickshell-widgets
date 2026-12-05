@@ -253,10 +253,23 @@ Scope {
                             }
                         }
 
-                        CaptionLine {
-                            text: "no meetings"
-                            color: Theme.palette.muted
+                        // A free day: say so warmly rather than leave the
+                        // column blank.
+                        Column {
+                            spacing: 2
                             visible: Meetings.events.length === 0
+                            CaptionLine {
+                                text: "no meetings today"
+                                color: Theme.palette.fg1
+                            }
+                            CaptionLine {
+                                text: "The whole day is yours \u2014 enjoy the quiet."
+                                color: Theme.palette.muted
+                                font.capitalization: Font.MixedCase
+                                font.pixelSize: root.captionSize - 1
+                                width: columns.colW
+                                elide: Text.ElideRight
+                            }
                         }
                     }
 
