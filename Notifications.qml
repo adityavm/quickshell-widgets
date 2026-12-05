@@ -4,18 +4,25 @@ import Quickshell
 import Quickshell.Wayland
 
 // The visible side of Notify: a column stacking downwards from the top-right
-// of the primary display, dark cards with light Pixel Code 11pt text. Each
-// banner fades in on insert, waits Notify.displaySeconds, then fades out and
-// removes itself from Notify.model. Click to dismiss early. Set up once in
+// of the primary display, in the opposite appearance to the system (light cards
+// in dark mode, dark in light), a title in Pixel Operator SC small caps over
+// the body. Each banner fades in on insert, waits Notify.displaySeconds, then
+// fades out and removes itself from Notify.model. Click to dismiss early.
+// Error cards are the theme's love with white text; sticky ones skip the wait
+// and carry a close mark, staying until clicked. Set up once in
 // shell.qml; widgets talk to the Notify singleton, not to this.
 DeskWidget {
     id: root
 
-    // Lives on the primary. DeskWidget.modelData no longer falls back to
-    // Quickshell.screens[0] on its own (that fallback caused secondaries to
-    // briefly read the primary's inset during construction and pin
-    // off-screen), so we set it here explicitly.
-    modelData: Quickshell.screens[0]
+    // One per display (shell.qml's Variants sets modelData), shown only on
+    // the display with keyboard focus: a panel cannot move between screens
+    // once made, so the stack moves by swapping which copy is up. Until
+    // OmniWM names a focused display, the primary shows them.
+    readonly property bool onFocusedScreen: {
+        const focused = OmniWM.focusedScreen();
+        return focused ? Screens.key(focused) === Screens.key(modelData) : modelData === Quickshell.screens[0];
+    }
+    visible: insetsKnown && onFocusedScreen
 
     // Placement: top-right corner, offset in points.
     property real topOffset: 36
@@ -43,7 +50,10 @@ DeskWidget {
         spacing: root.cardSpacing
 
         Repeater {
-            model: Notify.model
+            // Only the focused copy builds cards, so the others hold no
+            // delegates or timers. Moving focus rebuilds them there, each
+            // with a fresh dismiss timer.
+            model: root.onFocusedScreen ? Notify.model : null
 
             delegate: Rectangle {
                 id: card
@@ -51,14 +61,21 @@ DeskWidget {
                 required property int nid
                 required property string title
                 required property string body
-                required property string subtitle
+                // Variants, from Notify.send's options.
+                required property bool error
+                required property bool sticky
+
+                // Error cards are love with white text; the rest follow the
+                // inverse palette.
+                readonly property color titleColor: error ? "white" : Theme.inversePalette.fg
+                readonly property color bodyColor: error ? "white" : Theme.inversePalette.fg1
 
                 Layout.fillWidth: true
                 Layout.preferredWidth: root.cardWidth
                 implicitHeight: content.implicitHeight + 16
                 radius: 6
-                color: Theme.palette.bg0
-                border.color: Theme.palette.bg1
+                color: error ? Theme.inversePalette.love : Theme.inversePalette.bg0
+                border.color: error ? Qt.darker(Theme.inversePalette.love, 1.15) : Theme.inversePalette.bg1
                 border.width: 1
                 opacity: 0
                 scale: 0.98
@@ -67,7 +84,9 @@ DeskWidget {
                 Component.onCompleted: {
                     opacity = 1;
                     scale = 1;
-                    life.start();
+                    // Sticky cards wait for a click.
+                    if (!sticky)
+                        life.start();
                 }
                 Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                 Behavior on scale { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
@@ -100,31 +119,41 @@ DeskWidget {
                     anchors.margins: 8
                     spacing: 2
 
-                    Text {
+                    RowLayout {
                         Layout.fillWidth: true
-                        text: card.title
-                        color: Theme.palette.fg
-                        font.family: Theme.numeral
-                        font.pointSize: 11
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                        visible: text.length > 0
+                        spacing: 6
+                        visible: card.title.length > 0 || card.sticky
+
+                        Text {
+                            Layout.fillWidth: true
+                            text: card.title
+                            color: card.titleColor
+                            font.family: Theme.numeral
+                            // 16px: Pixel Operator's own grid, so it stays crisp.
+                            font.pixelSize: 16
+                            font.weight: Font.DemiBold
+                            // Lowercase in a small-caps face: every letter a small
+                            // capital of one height, no tall initials.
+                            font.capitalization: Font.AllLowercase
+                            elide: Text.ElideRight
+                        }
+                        // A sticky card's close mark: it stays until clicked.
+                        Text {
+                            Layout.alignment: Qt.AlignTop
+                            visible: card.sticky
+                            text: "×"
+                            color: card.titleColor
+                            opacity: 0.7
+                            font.family: Theme.numeral
+                            font.pixelSize: 16
+                        }
                     }
                     Text {
                         Layout.fillWidth: true
                         text: card.body
-                        color: Theme.palette.fg1
+                        color: card.bodyColor
                         font.family: Theme.sans
-                        font.pointSize: 11
-                        wrapMode: Text.Wrap
-                        visible: text.length > 0
-                    }
-                    Text {
-                        Layout.fillWidth: true
-                        text: card.subtitle
-                        color: Theme.palette.muted
-                        font.family: Theme.sans
-                        font.pointSize: 11
+                        font.pointSize: 13
                         wrapMode: Text.Wrap
                         visible: text.length > 0
                     }

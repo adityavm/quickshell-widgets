@@ -14,6 +14,9 @@ Singleton {
     readonly property bool dark: Qt.styleHints.colorScheme === Qt.ColorScheme.Dark
     property string name: "rosepine"
     readonly property var palette: (palettes[name] ?? palettes.rosepine)[dark ? "dark" : "light"]
+    // The same theme's other appearance: light colours in dark mode and dark
+    // ones in light mode, for surfaces that should stand out (notifications).
+    readonly property var inversePalette: (palettes[name] ?? palettes.rosepine)[dark ? "light" : "dark"]
     // The three families the widgets share. `mono` is a fallback chain, for
     // `font.families`; the others are one family each.
     property string serif: "Baskerville"
@@ -41,6 +44,8 @@ Singleton {
                     fg3: "#797593",
                     fg4: "#797593",
                     red: "#eb6f92",
+                    // Rosé Pine Dawn's "love": error surfaces, under white text.
+                    love: "#b4637a",
                     // Secondary text: dimmer than fg1 against the background.
                     // Rosé Pine Dawn's "muted".
                     muted: "#9893a5",
@@ -61,6 +66,8 @@ Singleton {
                     fg3: "#c4c0dc",
                     fg4: "#c4c0dc",
                     red: "#b4637a",
+                    // Rosé Pine Moon's "love".
+                    love: "#eb6f92",
                     // fg0 is brighter than fg1 here, so it cannot mute anything.
                     // Rosé Pine Moon's "muted".
                     muted: "#6e6a86",
@@ -83,6 +90,8 @@ Singleton {
                     fg3: "#3c3836",
                     fg4: "#282828",
                     red: "#d3869b",
+                    // Gruvbox has no love: its red, dark enough for white text.
+                    love: "#cc241d",
                     muted: "#af9f97",
                     // Gruvbox has no rose: its orange, as the warm accent.
                     rose: "#af3a03"
@@ -101,6 +110,7 @@ Singleton {
                     fg3: "#f2e9e1",
                     fg4: "#fffaf3",
                     red: "#b16286",
+                    love: "#cc241d",
                     muted: "#a89984",
                     rose: "#fe8019"
                 }

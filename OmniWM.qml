@@ -26,6 +26,9 @@ Singleton {
     property var focused: null
     // Display id -> the workspace showing on it.
     property var shown: ({})
+    // Id of the display with keyboard focus (the focused workspace's), or ""
+    // until OmniWM has said.
+    property string focusedDisplay: ""
     // The displays, each {id, name, x, y, width, height} in Qt's coordinates
     // (top left of the primary display, y down) to compare with a screen's.
     property var displays: []
@@ -75,6 +78,14 @@ Singleton {
         return displays.find(d => d.x === screen.x && d.y === screen.y && d.width === screen.width && d.height === screen.height)
         // Geometry can disagree for a moment while displays are rearranged.
         ?? displays.find(d => d.name === screen.name) ?? null;
+    }
+
+    // The Quickshell screen with keyboard focus, or null if OmniWM has not said
+    // or its display matches no screen (yet).
+    function focusedScreen(): var {
+        if (!focusedDisplay)
+            return null;
+        return Quickshell.screens.find(s => displayOf(s)?.id === focusedDisplay) ?? null;
     }
 
     function workspaceOn(screen): var {
@@ -218,6 +229,8 @@ Singleton {
             if (payload.workspace) {
                 remember([payload.workspace]);
                 focused = payload.workspace;
+                if (payload.display?.id && payload.display.id !== focusedDisplay)
+                    focusedDisplay = payload.display.id;
                 if (payload.display?.id)
                     shown = Object.assign({}, shown, {
                         [payload.display.id]: payload.workspace

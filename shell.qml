@@ -9,11 +9,6 @@ ShellRoot {
     // pixel-exact on a 2x display; 20 sits between them, a little softer.
     readonly property int numberSize: 20
 
-    // The notification stack: top-right, newest at the top of the column.
-    // Notify announces each load ("started" on a fresh quickshell, "updated"
-    // on a hot-reload); widgets can also call Notify.send(title, body).
-    Notifications {}
-
     // Reloads everything when the Mac wakes from sleep.
     WakeReload {}
 
@@ -25,6 +20,14 @@ ShellRoot {
         Scope {
             id: display
             required property var modelData
+
+            // The notification stack: top-right, newest at the top of the
+            // column, shown on whichever display has keyboard focus. Notify
+            // announces each load ("started" on a fresh quickshell, "updated"
+            // on a hot-reload); widgets can also call Notify.send(title, body).
+            Notifications {
+                modelData: display.modelData
+            }
 
             // Right-aligned against the notch (or centre line); the first
             // widget listed sits innermost. Hidden widgets take no space.

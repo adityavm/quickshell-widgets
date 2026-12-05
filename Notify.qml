@@ -5,13 +5,17 @@ import Quickshell.Io
 
 // In-shell notification bus. Any widget can call
 //
-//     Notify.send("title", "body")        // optional 3rd arg: subtitle
+//     Notify.send("title", "body")
+//     Notify.send("title", "body", { error: true, sticky: true })
 //
 // to drop a banner into the top-right stack (see Notifications.qml). On load
 // the singleton also announces itself once with either "started" (fresh
 // quickshell) or "updated" (same pid as last time, i.e. a QML hot-reload),
 // by comparing Quickshell.processId against one cached in statePath via a
 // FileView. Set `announceOnLoad: false` from a parent to opt out.
+//
+// Variants, combinable: `error` draws the card in the theme's love with white
+// text; `sticky` skips the dismiss timer, so the card stays until clicked.
 Singleton {
     id: root
 
@@ -25,7 +29,7 @@ Singleton {
     // The live stack, newest last. Notifications.qml binds to this.
     readonly property alias model: items
     // Emitted whenever send() dispatches — handy for logging.
-    signal sent(string title, string body, string subtitle)
+    signal sent(string title, string body)
     // Emitted once, after the load-reason check, with "started" or "updated".
     signal loaded(string reason)
 
@@ -34,14 +38,31 @@ Singleton {
     }
 
     // CLI bridge:
-    //   qs ipc call notify send "title" "body" "subtitle"
+    //   qs ipc call notify send "title" "body"
+    //   qs ipc call notify error "title" "body"
+    //   qs ipc call notify sticky "title" "body"
+    //   qs ipc call notify post "title" "body" "error sticky"
     //   qs ipc call notify clear
     // Pick the config with `-p ~/.config/quickshell/desk` or similar if
     // several quickshells are running.
     IpcHandler {
         target: "notify"
-        function send(title: string, body: string, subtitle: string): void {
-            root.send(title, body, subtitle);
+        function send(title: string, body: string): void {
+            root.send(title, body);
+        }
+        function error(title: string, body: string): void {
+            root.send(title, body, { error: true });
+        }
+        function sticky(title: string, body: string): void {
+            root.send(title, body, { sticky: true });
+        }
+        // Any mix of variants, as words: "error", "sticky", "error sticky".
+        function post(title: string, body: string, variants: string): void {
+            const words = variants.split(/[\s,]+/);
+            root.send(title, body, {
+                error: words.includes("error"),
+                sticky: words.includes("sticky")
+            });
         }
         function clear(): void {
             items.clear();
@@ -51,15 +72,27 @@ Singleton {
 
     // No type annotations: typed `string` coerces missing args to the literal
     // "undefined" before a default can run.
-    function send(title, body, subtitle) {
+    function send(title, body, options) {
         const t = title == null ? "" : String(title);
         const b = body == null ? "" : String(body);
-        const s = subtitle == null ? "" : String(subtitle);
+        const o = options ?? {};
         // Newest at the top; older cards slide down.
-        items.insert(0, { nid: ++root._seq, title: t, body: b, subtitle: s });
-        while (items.count > root.maxVisible)
-            items.remove(items.count - 1);
-        root.sent(t, b, s);
+        items.insert(0, {
+            nid: ++root._seq,
+            title: t,
+            body: b,
+            error: !!o.error,
+            sticky: !!o.sticky
+        });
+        // Over the cap, drop the oldest card that would time out anyway;
+        // sticky ones go only when nothing else is left to drop.
+        while (items.count > root.maxVisible) {
+            let drop = items.count - 1;
+            while (drop > 0 && items.get(drop).sticky)
+                drop--;
+            items.remove(drop > 0 ? drop : items.count - 1);
+        }
+        root.sent(t, b);
     }
 
     function dismiss(nid) {
