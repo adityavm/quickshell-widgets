@@ -42,9 +42,15 @@ Item {
     implicitWidth: pill.implicitWidth + (inMeeting ? 8 : 0)
     implicitHeight: 28
 
+    // TopStack lifts its row 2pt above the strip's midline (for the text
+    // widgets' optical centre); the solid pill reads high there, so it
+    // drops back onto the midline, level with its neighbours.
+    readonly property real centreOffset: 2
+
     Rectangle {
         id: pillBg
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: root.centreOffset
         width: pill.implicitWidth + 8
         height: 16
         radius: 4
@@ -55,17 +61,25 @@ Item {
     RowLayout {
         id: pill
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: root.centreOffset
         spacing: 3
 
-        // Nerd-Font calendar glyph.
-        Text {
+        // A pixel calendar, drawn like the Agents robot (PixelIcon): two
+        // binding rings over a page with a header bar. Kept small and
+        // dimmed so the count beside it carries the widget.
+        // Pixels rather than a Nerd Font glyph, which needs a Nerd Font
+        // installed to show at all.
+        PixelIcon {
             id: icon
             Layout.alignment: Qt.AlignVCenter
-            text: "\uf073"
-            renderType: Text.NativeRendering
-            font.family: root.font
-            font.pixelSize: root.fontSize
-            color: root.inMeeting ? "white" : root.errored ? Theme.palette.red : (root.soon || root.stale) ? Theme.palette.rose : Theme.palette.fg0
+            bitmap: [
+                ".X.X.",
+                "XXXXX",
+                "X...X",
+                "XXXXX"
+            ]
+            opacity: 0.7
+            tint: root.inMeeting ? "white" : root.errored ? Theme.palette.red : (root.soon || root.stale) ? Theme.palette.rose : Theme.palette.fg0
         }
 
         Text {
