@@ -67,7 +67,7 @@ DeskWidget {
 
     interactive: clickable
     // Always above the desktop level, so the named-mode backdrop (Planets) lies under it.
-    deskLayer: WlrLayer.Bottom
+    deskLayer: WlrLayer.Top
 
     // Width of the display this stack lives on. Read from modelData, not
     // `screen`, because the latter re-evaluates when a PanelWindow's
