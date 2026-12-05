@@ -5,7 +5,9 @@ import Quickshell
 // Desktop widgets, ported from ~/Library/Application Support/Übersicht/widgets.
 ShellRoot {
     // Size of the numbers in the stacks: the workspaces and the current time.
-    readonly property int numberSize: 15
+    // Theme.numeral (Pixel Operator) is drawn on a 16px grid, so 16 and 24 are
+    // pixel-exact on a 2x display; 20 sits between them, a little softer.
+    readonly property int numberSize: 20
 
     // The notification stack: top-right, newest at the top of the column.
     // Notify announces each load ("started" on a fresh quickshell, "updated"
@@ -39,7 +41,7 @@ ShellRoot {
                 Workspaces {
                     screen: left.screen
                     fontFamily: Theme.numeral
-                    fontSize: numberSize - 1
+                    fontSize: numberSize
                 }
 
                 // Teams meeting indicator, outermost (farthest from the notch).

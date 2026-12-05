@@ -20,7 +20,7 @@ Singleton {
     property string sans: Qt.application.font.family
     // Font used for small numerals across the widgets (workspace numbers,
     // clock, meeting counts). The big empty-desk numeral keeps `serif`.
-    property string numeral: "Pixel Code"
+    property string numeral: "Pixel Operator SC"
     readonly property var monoChain: ["Commit Mono Nerd Font", "CommitMono Nerd Font", "Commit Mono", "CommitMono"]
     // The first of the chain that is installed (the chain's own first, if none).
     readonly property string mono: monoChain.find(f => Qt.fontFamilies().indexOf(f) >= 0) ?? monoChain[0]

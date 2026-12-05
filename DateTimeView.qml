@@ -26,8 +26,11 @@ Row {
     // Baskerville has a SemiBold, which CommitMono (installed only as Regular
     // and Bold) did not.
     property int secondaryTimeWeight: Font.Normal
-    // Size of the local time (the second zone's is 12).
+    // Size of the local time.
     property int timeSize: 18
+    // Size of the second zone's time: 0.8 of the local one (12 beside 15, as
+    // it was; 16 beside 20, a whole-pixel size for Pixel Operator).
+    property int secondaryTimeSize: Math.round(timeSize * 0.8)
     // Vertical nudge for clock digits, so a pixel font whose glyphs sit high
     // in the line box lines up optically with the label text beside them.
     property real clockOffsetY: 2
@@ -139,7 +142,8 @@ Row {
     Row {
         anchors.verticalCenter: parent.verticalCenter
         padding: 3
-        spacing: 6
+        // Tighter than the local block's 6: the time belongs to its offset.
+        spacing: 3
 
         Label {
             anchors.verticalCenter: parent.verticalCenter
@@ -151,7 +155,7 @@ Row {
             anchors.verticalCenterOffset: view.clockOffsetY
             hours: view.other.hours
             mins: view.other.mins
-            size: 12
+            size: view.secondaryTimeSize
             color: view.fg1
             weight: view.secondaryTimeWeight
         }
