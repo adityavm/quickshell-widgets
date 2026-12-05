@@ -47,10 +47,14 @@ ShellRoot {
                     fontSize: numberSize
                 }
 
-                // Teams meeting indicator, outermost (farthest from the notch).
+                // Teams meeting indicator.
                 TeamsMeetings {
                     Layout.leftMargin: 4
                 }
+
+                // Coding agents (pi, claude) and what they are doing,
+                // outermost (farthest from the notch).
+                Agents {}
             }
 
             // Left-aligned against the notch (or centre line); the first

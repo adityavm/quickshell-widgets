@@ -72,6 +72,11 @@ Everything is set in `shell.qml`:
   numbers' sizes, and its panel.
 - `DateTime { offset }` — the second zone, as `[hours, minutes]` from local
   time, both with the same sign.
+- `Agents { fontSize }` — the coding agents running in Rex (`AgentState.apps`,
+  pi and claude by default), as a pixel robot and a count per group: love
+  for waiting on you (blocked or errored), gold for working, muted for
+  running but idle. Hidden while none run. Agents report their state to Rex
+  themselves (OSC 7501); `agents-watch.sh` follows Rex's event streams.
 - `EmptyDesk { fontFamily; scale; sand; sandHeight; … }` — the numeral's font
   and size, and the sand's extent, pitch, dot size and reach.
 
@@ -143,6 +148,7 @@ taken out. "Cost" is the difference.
 | `Notifications` | Firing 1 banner/sec for 30 s, cards animating in and dismissing | ≈ 11% total (+4–5% over idle baseline, per-banner animation + ListModel churn) | ≈ 625 MB while active, drops back once the stack empties | Only while banners are on screen | 2026-11-30 |
 | `Workspaces`, `DateTime`, `Battery`, `Mode`, `WorkspaceOverlay`, `EmptyDesk` | | not measured yet | | | |
 | `Bluetooth` | Default mode, Corne keyboard and AirPods both connected, no animation | within noise (6.1% with vs 5.9% without) | within noise (540 MB with vs 542 MB without) | A 15 s poll of `system_profiler SPBluetoothDataType -json` (~200 ms per run) | 2026-12-01 |
+| `Agents` | Default mode, 2 Rex sessions, 2 pi agents (one working through the measurement, one idle) | within noise (6.5–6.8% without, 6.8% with) | within noise in the shell (194 MB both); the `rex events` streams are ≈ 37 MB RSS each, 110 MB for 3 | Nothing in the shell: no timers or polling. One `rex events` stream for the server and one per Rex session, each blocked until Rex sends an event; a snapshot of every pane when a stream starts | 2026-12-05 |
 | `WakeReload` | Awake, idle (one `osascript` child blocked on the wake notification) | none in the shell | none in the shell; the child is a few MB | Nothing in the shell: no timers or polling; the child waits on `NSWorkspaceDidWakeNotification`. Each wake costs one full reload, 3 s after waking | 2026-12-04 |
 
 The shell as a whole, in named mode on an empty desk, was 4.5% CPU and 166 MB.

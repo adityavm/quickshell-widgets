@@ -46,6 +46,8 @@ Singleton {
                     red: "#eb6f92",
                     // Rosé Pine Dawn's "love": error surfaces, under white text.
                     love: "#b4637a",
+                    // Rosé Pine Dawn's "gold": the palette's orange, for busy.
+                    gold: "#ea9d34",
                     // Secondary text: dimmer than fg1 against the background.
                     // Rosé Pine Dawn's "muted".
                     muted: "#9893a5",
@@ -68,6 +70,8 @@ Singleton {
                     red: "#b4637a",
                     // Rosé Pine Moon's "love".
                     love: "#eb6f92",
+                    // Rosé Pine Moon's "gold".
+                    gold: "#f6c177",
                     // fg0 is brighter than fg1 here, so it cannot mute anything.
                     // Rosé Pine Moon's "muted".
                     muted: "#6e6a86",
@@ -92,6 +96,8 @@ Singleton {
                     red: "#d3869b",
                     // Gruvbox has no love: its red, dark enough for white text.
                     love: "#cc241d",
+                    // Gruvbox has no gold: its orange.
+                    gold: "#d65d0e",
                     muted: "#af9f97",
                     // Gruvbox has no rose: its orange, as the warm accent.
                     rose: "#af3a03"
@@ -111,6 +117,7 @@ Singleton {
                     fg4: "#fffaf3",
                     red: "#b16286",
                     love: "#cc241d",
+                    gold: "#fe8019",
                     muted: "#a89984",
                     rose: "#fe8019"
                 }
