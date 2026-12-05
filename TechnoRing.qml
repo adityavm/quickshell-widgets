@@ -71,8 +71,8 @@ Scope {
     onSeenChanged: follow()
     Component.onCompleted: follow()
 
-    // Random blinks at rest: a + (0 to 3) or the hatch (4) drops out briefly,
-    // sometimes twice. One timer, rescheduled at random, while landed.
+    // Random blinks at rest: a + (0 to 3) drops out or turns to an x briefly,
+    // or the hatch (4) dims, sometimes twice. One timer, rescheduled at random, while landed.
     property int blinkWhich: -1
     property real blinkLevel: 1
     property Timer blinker: Timer {
@@ -83,10 +83,15 @@ Scope {
             interval = 400 + Math.random() * 2000;
             root.blinkWhich = Math.random() < 0.25 ? 4 : Math.floor(Math.random() * 4);
             root.blinkTwice = Math.random() < 0.35;
+            // Half the time a + turns to an x for the blink instead of dropping out.
+            root.blinkCross = root.blinkWhich < 4 && Math.random() < 0.5;
             root.blink.restart();
         }
     }
     property bool blinkTwice: false
+    property bool blinkCross: false
+    // The corner showing an x right now, or -1.
+    readonly property int crossCorner: blinkCross && blinkLevel < 1 ? blinkWhich : -1
     property SequentialAnimation blink: SequentialAnimation {
         PropertyAction {
             target: root
@@ -180,6 +185,7 @@ Scope {
                         property real holeGain: root.grow < 1 ? 1 : 0
                         property real arm: root.arm
                         property real stroke: root.stroke
+                        property real crossCorner: root.crossCorner
                         fragmentShader: Qt.resolvedUrl("shaders/Hatch.frag.qsb")
                     }
 
@@ -190,7 +196,8 @@ Scope {
                             required property var modelData
                             required property int index
                             // The hatch's colour: the same ink at the same strength.
-                            opacity: root.hatchOpacity * (index === root.blinkWhich ? root.blinkLevel : 1)
+                            opacity: root.hatchOpacity * (index === root.blinkWhich && !root.blinkCross ? root.blinkLevel : 1)
+                            rotation: index === root.crossCorner ? 45 : 0
                             x: display.qx + (modelData[0] > 0 ? display.qw : 0)
                             y: display.qy + (modelData[1] > 0 ? display.qh : 0)
 

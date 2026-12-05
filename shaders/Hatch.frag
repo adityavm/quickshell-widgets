@@ -20,6 +20,8 @@ layout(std140, binding = 0) uniform buf {
     // The + marks centred on the rect's corners: skipped, so they do not add up.
     float arm;
     float stroke;
+    // The corner (0 top left, clockwise to 3) whose mark is turned to an x, or -1.
+    float crossCorner;
 };
 
 void main() {
@@ -33,8 +35,13 @@ void main() {
     float edge = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - holeRadius;
     float over = 1.0 - smoothstep(-0.5, 0.5, edge);
     vec2 p0 = qt_TexCoord0 * size;
-    vec2 c = abs(p0 - size * 0.5);
-    vec2 pd = abs(c - size * 0.5);
+    bool right = p0.x > size.x * 0.5, below = p0.y > size.y * 0.5;
+    float corner = below ? (right ? 2.0 : 3.0) : (right ? 1.0 : 0.0);
+    vec2 s = p0 - vec2(right ? size.x : 0.0, below ? size.y : 0.0);
+    // An x is the + turned 45 degrees.
+    if (abs(corner - crossCorner) < 0.5)
+        s = vec2(s.x + s.y, s.x - s.y) * 0.70710678;
+    vec2 pd = abs(s);
     float h = stroke * 0.5;
     bool plus = (pd.x < h && pd.y < arm) || (pd.y < h && pd.x < arm);
     fragColor = plus ? vec4(0.0) : ink * (line * qt_Opacity * mix(1.0, holeGain, over));
