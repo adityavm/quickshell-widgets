@@ -70,10 +70,11 @@ PanelWindow {
 
     // True once real insets for this screen are known. The default `visible`
     // binding below is gated on it so the layer surface isn't created with
-    // the fallback zero inset — quickshell-macos locks a panel's geometry
-    // in at creation and a later inset arrival doesn't move it, which lands
-    // widgets one menu bar too low. Callers that set `visible` explicitly
-    // should AND this in too.
+    // the fallback zero inset — the menu-bar metrics above (and the `top`
+    // values widgets derive from them) would be wrong, and quickshell-macos
+    // locks a panel's geometry in at creation, so a later inset arrival
+    // doesn't move it. Callers that set `visible` explicitly should AND this
+    // in too.
     //
     // Not a binding: a binding on Screens.ready(screen) loops because
     // PanelWindow re-evaluates `screen` when `visible` toggles. Instead, we
@@ -120,10 +121,12 @@ PanelWindow {
         bottom: !isNaN(root.bottom)
         left: !isNaN(root.left)
     }
+    // quickshell-macos anchors panels to the screen's full frame, so the
+    // offsets go through as they are.
     margins {
-        top: isNaN(root.top) ? 0 : root.top - root.inset.top
-        right: isNaN(root.right) ? 0 : root.right - root.inset.right
-        bottom: isNaN(root.bottom) ? 0 : root.bottom - root.inset.bottom
-        left: isNaN(root.left) ? 0 : root.left - root.inset.left
+        top: isNaN(root.top) ? 0 : root.top
+        right: isNaN(root.right) ? 0 : root.right
+        bottom: isNaN(root.bottom) ? 0 : root.bottom
+        left: isNaN(root.left) ? 0 : root.left
     }
 }

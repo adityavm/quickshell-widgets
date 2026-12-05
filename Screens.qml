@@ -5,10 +5,9 @@ import Quickshell.Io
 
 // How far each screen's visible frame sits inside its full frame.
 //
-// quickshell-macos places panels inside QScreen::availableGeometry (NSScreen's
-// visibleFrame), which leaves out the menu bar and the notch strip even when the
-// menu bar is hidden. Übersicht lays widgets out against the full frame, so
-// DeskWidget subtracts these insets to put `top: 0` at the real top edge.
+// quickshell-macos anchors panels to the full frame, as Übersicht lays widgets
+// out, so these don't move a panel. They size the menu-bar strip: DeskWidget's
+// menuBarHeight / menuBarNotched, which top-band widgets centre themselves on.
 //
 // Prefer OmniWM.insets (keyed the same way and available as soon as the first
 // display-changed event arrives, so DeskWidget doesn't race the osascript
