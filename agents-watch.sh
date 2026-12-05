@@ -16,7 +16,8 @@
 # a line; AgentState picks out the few it needs. Nothing is polled.
 
 REX="${REX:-$HOME/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex}"
-JQ=/opt/homebrew/bin/jq
+# Homebrew's jq if there is one, else the one macOS ships.
+JQ=$(command -v /opt/homebrew/bin/jq /usr/bin/jq | head -1)
 [ -x "$REX" ] && [ -x "$JQ" ] || exit 1
 # quickshell points XDG_RUNTIME_DIR at its own directory, where Rex would then
 # look for its socket; without it Rex finds its usual one.
