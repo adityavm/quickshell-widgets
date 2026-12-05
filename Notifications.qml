@@ -64,6 +64,9 @@ DeskWidget {
                 // Variants, from Notify.send's options.
                 required property bool error
                 required property bool sticky
+                // Where a click takes you, if anywhere (see Notify.activate).
+                required property string window
+                required property string command
 
                 // Error cards are love with white text; the rest follow the
                 // inverse palette.
@@ -110,7 +113,10 @@ DeskWidget {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: card.dismiss()
+                    onClicked: {
+                        Notify.activate(card.window, card.command);
+                        card.dismiss();
+                    }
                 }
 
                 ColumnLayout {

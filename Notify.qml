@@ -16,6 +16,12 @@ import Quickshell.Io
 //
 // Variants, combinable: `error` draws the card in the theme's love with white
 // text; `sticky` skips the dismiss timer, so the card stays until clicked.
+//
+// Clicking a card dismisses it and, if the sender said where it came from,
+// takes you there: `window` is an OmniWM window id (`ow_…`, as in
+// `omniwmctl query windows`) to focus, workspace and display included;
+// `command` is an argv array run after that, for what OmniWM cannot reach
+// (a tab or pane inside the app).
 Singleton {
     id: root
 
@@ -42,6 +48,7 @@ Singleton {
     //   qs ipc call notify error "title" "body"
     //   qs ipc call notify sticky "title" "body"
     //   qs ipc call notify post "title" "body" "error sticky"
+    //   qs ipc call notify json "title" "body" '{"sticky":true,"window":"ow_…","command":["…"]}'
     //   qs ipc call notify clear
     // Pick the config with `-p ~/.config/quickshell/desk` or similar if
     // several quickshells are running.
@@ -64,6 +71,16 @@ Singleton {
                 sticky: words.includes("sticky")
             });
         }
+        // Every option, as a JSON object: error, sticky, window, command.
+        function json(title: string, body: string, options: string): void {
+            let o = {};
+            try {
+                o = JSON.parse(options || "{}") ?? {};
+            } catch (e) {
+                console.warn("Notify: options are not JSON:", options);
+            }
+            root.send(title, body, o);
+        }
         function clear(): void {
             items.clear();
         }
@@ -82,7 +99,10 @@ Singleton {
             title: t,
             body: b,
             error: !!o.error,
-            sticky: !!o.sticky
+            sticky: !!o.sticky,
+            window: typeof o.window === "string" ? o.window : "",
+            // A ListModel cannot hold an array; kept as its JSON.
+            command: Array.isArray(o.command) && o.command.length > 0 ? JSON.stringify(o.command.map(String)) : ""
         });
         // Over the cap, drop the oldest card that would time out anyway;
         // sticky ones go only when nothing else is left to drop.
@@ -93,6 +113,19 @@ Singleton {
             items.remove(drop > 0 ? drop : items.count - 1);
         }
         root.sent(t, b);
+    }
+
+    // Go where a card came from: its window, then its command.
+    function activate(window, command) {
+        if (window)
+            OmniWM.focusById(window);
+        if (command) {
+            try {
+                Quickshell.execDetached(JSON.parse(command));
+            } catch (e) {
+                console.warn("Notify: bad command:", command);
+            }
+        }
     }
 
     function dismiss(nid) {

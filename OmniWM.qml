@@ -108,6 +108,13 @@ Singleton {
             Quickshell.execDetached([omniwmctl, "workspace", "focus-name", workspace.rawName]);
     }
 
+    // Focus one window by its OmniWM id (`ow_…`), switching to its workspace
+    // and display as needed.
+    function focusById(id: string): void {
+        if (id)
+            Quickshell.execDetached([omniwmctl, "window", "focus", id]);
+    }
+
     // A label for a workspace: its name, else its number.
     function label(workspace): string {
         return workspace ? (workspace.displayName || workspace.rawName || String(workspace.number)) : "";
