@@ -121,9 +121,9 @@ PanelWindow {
         left: !isNaN(root.left)
     }
     margins {
-        top: isNaN(root.top) ? 0 : root.top
-        right: isNaN(root.right) ? 0 : root.right
-        bottom: isNaN(root.bottom) ? 0 : root.bottom
-        left: isNaN(root.left) ? 0 : root.left
+        top: isNaN(root.top) ? 0 : root.top - root.inset.top
+        right: isNaN(root.right) ? 0 : root.right - root.inset.right
+        bottom: isNaN(root.bottom) ? 0 : root.bottom - root.inset.bottom
+        left: isNaN(root.left) ? 0 : root.left - root.inset.left
     }
 }
