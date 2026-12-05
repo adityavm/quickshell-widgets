@@ -13,10 +13,12 @@ import Quickshell.Io
 // process that reported it is still the pane's foreground process: Rex keeps
 // the record after the agent exits, back to the shell prompt.
 //
-// Each agent is put in one of three groups:
-//   waiting  blocked on you (a permission or question) or stopped on an error
-//   working  in a turn
-//   idle     running but not working: done with its turn, or never started
+// Each agent is put in one of four groups:
+//   waiting   blocked on you (a permission or question) or stopped on an error
+//   working   in a turn
+//   finished  its turn just ended (working, then done or idle), for
+//             `finishedMs`; Agents shows it green, fading to muted
+//   idle      running but not working: done with its turn, or never started
 Singleton {
     id: root
 
@@ -28,6 +30,11 @@ Singleton {
     // Block id -> {session, state, app, owner}, and block id -> foreground pid.
     property var records: ({})
     property var foreground: ({})
+    // Block id -> when its turn ended, while that is under finishedMs ago.
+    property var finished: ({})
+    // How long a finished agent stays in its own group: Agents' green hold
+    // and fade together.
+    property int finishedMs: 5000
 
     // The agents, each {block, session, app, state, owner, group}.
     readonly property var agents: {
@@ -36,12 +43,14 @@ Singleton {
             const r = records[block];
             if (!apps.includes(r.app) || !r.owner || foreground[block] !== r.owner)
                 continue;
-            out.push(Object.assign({ block, group: groupOf(r.state) }, r));
+            const group = groupOf(r.state);
+            out.push(Object.assign({ block, group: group === "idle" && block in finished ? "finished" : group }, r));
         }
         return out;
     }
     readonly property int waiting: agents.filter(a => a.group === "waiting").length
     readonly property int working: agents.filter(a => a.group === "working").length
+    readonly property int justFinished: agents.filter(a => a.group === "finished").length
     readonly property int idle: agents.filter(a => a.group === "idle").length
     readonly property int count: agents.length
 
@@ -61,8 +70,46 @@ Singleton {
     }
 
     function setRecord(block, r): void {
-        if (JSON.stringify(records[block]) !== JSON.stringify(r))
-            records = Object.assign({}, records, { [block]: r });
+        const before = records[block];
+        if (JSON.stringify(before) === JSON.stringify(r))
+            return;
+        // A turn that ends (not one that stops for you: that is waiting).
+        if (before?.state === "working" && groupOf(r.state) === "idle") {
+            finished = Object.assign({}, finished, { [block]: Date.now() });
+            // If one is already counting down, its handler schedules the rest.
+            if (!expire.running) {
+                expire.interval = finishedMs;
+                expire.start();
+            }
+        } else if (block in finished) {
+            finished = without(finished, block);
+        }
+        records = Object.assign({}, records, { [block]: r });
+    }
+
+    // Ends the finished group of each agent whose turn ended finishedMs ago.
+    // Runs only while one is in it, once per ending.
+    Timer {
+        id: expire
+        onTriggered: {
+            const now = Date.now();
+            const next = {};
+            let soonest = Infinity;
+            for (const block in root.finished) {
+                const left = root.finished[block] + root.finishedMs - now;
+                if (left > 20) {
+                    next[block] = root.finished[block];
+                    soonest = Math.min(soonest, left);
+                }
+            }
+            root.finished = next;
+            if (soonest !== Infinity) {
+                interval = soonest;
+                restart();
+            } else {
+                interval = root.finishedMs;
+            }
+        }
     }
 
     function setForeground(block, pid): void {

@@ -74,7 +74,8 @@ Everything is set in `shell.qml`:
   time, both with the same sign.
 - `Agents { fontSize }` — the coding agents running in Rex (`AgentState.apps`,
   pi and claude by default), as a pixel robot and a count per group: love
-  for waiting on you (blocked or errored), gold for working, muted for
+  for waiting on you (blocked or errored), gold for working, green for a
+  turn that just ended (held 2 s, then faded to muted over 3 s), muted for
   running but idle. Hidden while none run. Agents report their state to Rex
   themselves (OSC 7501); `agents-watch.sh` follows Rex's event streams.
 - `EmptyDesk { fontFamily; scale; sand; sandHeight; … }` — the numeral's font

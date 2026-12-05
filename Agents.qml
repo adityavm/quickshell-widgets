@@ -4,29 +4,27 @@ import QtQuick.Layouts
 // How many coding agents are running (AgentState: pi and claude in Rex), as a
 // robot glyph and a count per group, each in its colour:
 //
-//   waiting  love    blocked on you, or stopped on an error
-//   working  gold    in a turn (the theme's orange)
-//   idle     muted   running, not working
+//   waiting   love    blocked on you, or stopped on an error
+//   working   gold    in a turn (the theme's orange)
+//   finished  green   its turn just ended: held green, then faded to muted,
+//                     after which it joins the idle count
+//   idle      muted   running, not working
 //
 // Only groups with agents in them are shown; the glyph takes the colour of the
 // most urgent one. Hidden while no agent is running.
 Item {
     id: root
 
-    property string numberFont: Theme.numeral
-    // 16px: Pixel Operator's own grid.
-    property int fontSize: 16
-
-    readonly property var groups: [
-        { count: AgentState.waiting, color: Theme.palette.love },
-        { count: AgentState.working, color: Theme.palette.gold },
-        { count: AgentState.idle, color: Theme.palette.muted }
-    ].filter(g => g.count > 0)
+    // A finished count stays green this long, then fades to muted over the
+    // rest of AgentState.finishedMs.
+    property int holdMs: 2000
 
     visible: AgentState.count > 0
     implicitWidth: row.implicitWidth
     implicitHeight: 28
 
+    // The counts are fixed slots (AgentCount), not a Repeater over the groups,
+    // so a count changing elsewhere does not rebuild one (and restart its fade).
     RowLayout {
         id: row
         anchors.verticalCenter: parent.verticalCenter
@@ -36,7 +34,7 @@ Item {
         PixelIcon {
             Layout.alignment: Qt.AlignVCenter
             Layout.topMargin: 1
-            tint: root.groups.length > 0 ? root.groups[0].color : Theme.palette.muted
+            tint: AgentState.waiting > 0 ? Theme.palette.love : AgentState.working > 0 ? Theme.palette.gold : AgentState.justFinished > 0 ? finished.color : Theme.palette.muted
             bitmap: [
                 "...X...",
                 ".XXXXX.",
@@ -46,20 +44,47 @@ Item {
             ]
         }
 
-        Repeater {
-            model: root.groups
+        AgentCount {
+            count: AgentState.waiting
+            color: Theme.palette.love
+        }
+        AgentCount {
+            count: AgentState.working
+            color: Theme.palette.gold
+        }
+        AgentCount {
+            id: finished
+            count: AgentState.justFinished
+            color: Theme.palette.green
 
-            Text {
-                required property var modelData
-                Layout.alignment: Qt.AlignVCenter
-                // Pixel Operator's figures sit high; the same nudge as the clock.
-                Layout.topMargin: 2
-                text: String(modelData.count)
-                renderType: Text.NativeRendering
-                font.family: root.numberFont
-                font.pixelSize: root.fontSize
-                color: modelData.color
+            // Each turn that ends starts it green again.
+            property int last: 0
+            onCountChanged: {
+                if (count > last) {
+                    fade.stop();
+                    color = Theme.palette.green;
+                    fade.start();
+                }
+                last = count;
             }
+
+            SequentialAnimation {
+                id: fade
+                PauseAnimation {
+                    duration: root.holdMs
+                }
+                ColorAnimation {
+                    target: finished
+                    property: "color"
+                    to: Theme.palette.muted
+                    duration: Math.max(0, AgentState.finishedMs - root.holdMs)
+                    easing.type: Easing.InOutQuad
+                }
+            }
+        }
+        AgentCount {
+            count: AgentState.idle
+            color: Theme.palette.muted
         }
     }
 }

@@ -48,6 +48,8 @@ Singleton {
                     love: "#b4637a",
                     // Rosé Pine Dawn's "gold": the palette's orange, for busy.
                     gold: "#ea9d34",
+                    // Rosé Pine has no green: Dawn's "foam", its colour for success.
+                    green: "#56949f",
                     // Secondary text: dimmer than fg1 against the background.
                     // Rosé Pine Dawn's "muted".
                     muted: "#9893a5",
@@ -72,6 +74,8 @@ Singleton {
                     love: "#eb6f92",
                     // Rosé Pine Moon's "gold".
                     gold: "#f6c177",
+                    // Rosé Pine Moon's "foam".
+                    green: "#9ccfd8",
                     // fg0 is brighter than fg1 here, so it cannot mute anything.
                     // Rosé Pine Moon's "muted".
                     muted: "#6e6a86",
@@ -98,6 +102,7 @@ Singleton {
                     love: "#cc241d",
                     // Gruvbox has no gold: its orange.
                     gold: "#d65d0e",
+                    green: "#79740e",
                     muted: "#af9f97",
                     // Gruvbox has no rose: its orange, as the warm accent.
                     rose: "#af3a03"
@@ -118,6 +123,7 @@ Singleton {
                     red: "#b16286",
                     love: "#cc241d",
                     gold: "#fe8019",
+                    green: "#b8bb26",
                     muted: "#a89984",
                     rose: "#fe8019"
                 }
