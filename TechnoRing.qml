@@ -7,7 +7,7 @@ import Quickshell.Wayland
 // grow out from the new window's centre to its corners, the quad between them
 // hatched. It grows over the windows; once landed the focused window is cut
 // out of the hatch, so it reads as lying under that window but over any
-// window it overlaps. One surface per display, released while nothing
+// window it overlaps, and only then gives a small bounce. One surface per display, released while nothing
 // is focused. Nothing runs at rest: no timers, no polling of its own.
 Scope {
     id: root
@@ -20,6 +20,17 @@ Scope {
     // The windows' corner radius, for the cut-out (measured on a Rex window).
     property real corner: 14
     property int growMs: 220
+    // After landing (cut out, behind the window): out by this much, and back.
+    property real bounce: 1.012
+    property int bounceMs: 240
+    // Whether the focused window is cut out of the hatch yet.
+    property bool cut: true
+    // The hatch's strength right now: faded out while growing, full at the
+    // bounce, back to hatchOpacity at rest.
+    property real hatchLevel: hatchOpacity
+    // The animation replaces the binding, so follow a theme switch by hand.
+    onHatchOpacityChanged: if (!intro.running)
+        hatchLevel = hatchOpacity
     // Hatch line gap and thickness (points), and its strength.
     property real hatchSpacing: 4
     property real hatchThickness: 1
@@ -124,13 +135,73 @@ Scope {
         }
     }
 
-    property NumberAnimation intro: NumberAnimation {
-        target: root
-        property: "grow"
-        from: 0
-        to: 1
-        duration: root.growMs
-        easing.type: Easing.OutCubic
+    // Grow to the window uncut, cut it out, then bounce behind it.
+    property SequentialAnimation intro: SequentialAnimation {
+        PropertyAction {
+            target: root
+            property: "cut"
+            value: false
+        }
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "grow"
+                from: 0
+                to: 1
+                duration: root.growMs
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "hatchLevel"
+                from: root.hatchOpacity
+                to: 0
+                duration: root.growMs
+                easing.type: Easing.OutCubic
+            }
+        }
+        PropertyAction {
+            target: root
+            property: "cut"
+            value: true
+        }
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "grow"
+                from: 1
+                to: root.bounce
+                duration: root.bounceMs * 0.4
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "hatchLevel"
+                from: 0
+                to: 1
+                duration: root.bounceMs * 0.4
+                easing.type: Easing.OutQuad
+            }
+        }
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "grow"
+                from: root.bounce
+                to: 1
+                duration: root.bounceMs * 0.6
+                easing.type: Easing.OutBack
+                easing.overshoot: 1.2
+            }
+            NumberAnimation {
+                target: root
+                property: "hatchLevel"
+                from: 1
+                to: root.hatchOpacity
+                duration: root.bounceMs * 0.6
+                easing.type: Easing.InOutQuad
+            }
+        }
     }
 
     Variants {
@@ -173,7 +244,7 @@ Scope {
                         width: display.qw
                         height: display.qh
                         visible: width > 0 && height > 0
-                        opacity: root.hatchOpacity * (root.blinkWhich === 4 ? root.blinkLevel : 1)
+                        opacity: root.hatchLevel * (root.blinkWhich === 4 ? root.blinkLevel : 1)
                         property size size: Qt.size(width, height)
                         property point origin: Qt.point(x, y)
                         property real spacing: root.hatchSpacing
@@ -181,8 +252,8 @@ Scope {
                         property color ink: root.ink
                         property vector4d hole: Qt.vector4d(root.target.x - display.modelData.x - x, root.target.y - display.modelData.y - y, root.target.width, root.target.height)
                         property real holeRadius: root.corner
-                        // Uncut while growing; cut out once landed.
-                        property real holeGain: root.grow < 1 ? 1 : 0
+                        // Uncut while growing; cut out once landed, bounce included.
+                        property real holeGain: root.cut ? 0 : 1
                         property real arm: root.arm
                         property real stroke: root.stroke
                         property real crossCorner: root.crossCorner
