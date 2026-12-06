@@ -12,7 +12,7 @@ out the same way: against the screen's full frame, at desktop level, click-throu
 | `DateTime` | Local day, date and time, plus a second time zone's time |
 | `Battery` | A five-pip battery meter that glows while charging, its head pip red below 10%; hidden on a machine without a battery |
 | `Mode` | The [skhd](https://github.com/asmvik/skhd) mode's icon in a small tile left of the notch, in any mode but the default |
-| `WorkspaceOverlay` | In move mode, each display's workspaces in its middle: the active one large and bright, the rest small and muted. Fades out on leaving the mode |
+| `WorkspaceOverlay` | In move mode, each display's workspaces in its middle: the active one large and bright, the rest small and muted, above every window and widget. Fades out on leaving the mode |
 | `Planets` | In named mode, on an empty desk: every app with windows open, as dithered planets (bigger with more windows) on slowly drifting dotted orbits. Key and window count beside each; hover outlines one in a dithered rose ring, click switches to it. Apps with no key of their own get a temporary number, 1 to 9, to press (see below) |
 | `EmptyDesk` | On a workspace with no windows: its number, large and dithered, with a caption, over dunes of dots that scatter like sand under the pointer |
 

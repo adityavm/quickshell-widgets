@@ -7,7 +7,8 @@ import Quickshell.Wayland
 // bright, the rest small and muted. Fades in on entering the mode and out on
 // leaving it; once faded, the window is hidden and costs nothing.
 //
-// Above windows (that is where you are when moving them), click-through.
+// Above every window and every other widget (Overlay, not Top: Top is shared
+// with the menu-bar widgets, the planets and the focus ring), click-through.
 Scope {
     id: root
 
@@ -36,7 +37,7 @@ Scope {
 
             readonly property var workspaces: OmniWM.workspacesOn(modelData)
 
-            deskLayer: WlrLayer.Top
+            deskLayer: WlrLayer.Overlay
             // The fade below is the only animation.
             animate: false
             visible: insetsKnown && workspaces.length > 0 && view.opacity > 0
