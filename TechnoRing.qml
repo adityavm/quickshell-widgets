@@ -25,8 +25,8 @@ Scope {
     property int bounceMs: 240
     // Whether the focused window is cut out of the hatch yet.
     property bool cut: true
-    // The hatch's strength right now: faded out while growing, full at the
-    // bounce, back to hatchOpacity at rest.
+    // The hatch's strength right now: faded out while growing, back to
+    // hatchOpacity for the bounce and at rest (never brighter, so no flash).
     property real hatchLevel: hatchOpacity
     // The animation replaces the binding, so follow a theme switch by hand.
     onHatchOpacityChanged: if (!intro.running)
@@ -178,7 +178,7 @@ Scope {
                 target: root
                 property: "hatchLevel"
                 from: 0
-                to: 1
+                to: root.hatchOpacity
                 duration: root.bounceMs * 0.4
                 easing.type: Easing.OutQuad
             }
@@ -196,7 +196,7 @@ Scope {
             NumberAnimation {
                 target: root
                 property: "hatchLevel"
-                from: 1
+                from: root.hatchOpacity
                 to: root.hatchOpacity
                 duration: root.bounceMs * 0.6
                 easing.type: Easing.InOutQuad
