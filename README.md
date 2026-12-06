@@ -45,12 +45,22 @@ closes up when one of its widgets hides. Everything appears on every display.
 git clone git@github.com:adityavm/quickshell-widgets.git ~/dev/quickshell-widgets
 mkdir -p ~/.config/quickshell
 ln -s ~/dev/quickshell-widgets ~/.config/quickshell/desk
+~/dev/quickshell-widgets/update.sh --install
 qs -c desk
 ```
 
 The config's name is the link's name (`desk`). QML edits hot-reload while it
 runs. To start it at login, see the LaunchAgent in quickshell-macos's README
 (step 5, with `QS_CONFIG=desk`).
+
+`update.sh --install` adds a LaunchAgent (`com.user.quickshell-widgets-update`)
+that keeps the checkout up to date: at login and every 6 hours it
+fast-forwards `main` from GitHub (over HTTPS, no SSH key needed), and the
+shell hot-reloads the QML. A changed shader restarts the shell. It leaves the
+checkout alone while it is on another branch or has commits not yet pushed;
+if uncommitted changes are in the way of an update it says so in a sticky
+notification. It logs to `~/Library/Logs/quickshell-widgets-update.log`;
+`update.sh --uninstall` removes it.
 
 ## Configuration
 
