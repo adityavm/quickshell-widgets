@@ -17,7 +17,10 @@ Item {
     property string font: Theme.mono
     // Numerals (count, time chip) use the pixel font.
     property string numberFont: Theme.numeral
+    // The mono health glyphs ("cal?", "?").
     property int fontSize: 11
+    // The count and times: 16px, Pixel Operator's own grid, as Agents' counts.
+    property int numberSize: 16
 
     readonly property int count: Meetings.outlookUpcomingCount
     readonly property bool inMeeting: Meetings.outlookInMeeting
@@ -44,15 +47,16 @@ Item {
 
     // TopStack lifts its row 2pt above the strip's midline (for the text
     // widgets' optical centre); the solid pill reads high there, so it
-    // drops back onto the midline, level with its neighbours.
-    readonly property real centreOffset: 2
+    // drops back onto the midline, level with its neighbours. Only the pill:
+    // out of a meeting the row sits where Agents' does.
+    readonly property real centreOffset: inMeeting ? 2 : 0
 
     Rectangle {
         id: pillBg
         anchors.centerIn: parent
         anchors.verticalCenterOffset: root.centreOffset
         width: pill.implicitWidth + 8
-        height: 16
+        height: 18
         radius: 4
         color: Theme.palette.rose
         visible: root.inMeeting
@@ -65,16 +69,18 @@ Item {
         spacing: 3
 
         // A pixel calendar, drawn like the Agents robot (PixelIcon): two
-        // binding rings over a page with a header bar. Kept small and
-        // dimmed so the count beside it carries the widget.
+        // binding rings over a page with a header bar, as tall as the robot
+        // (5 rows) but narrower (5 columns). Dimmed so the count beside it carries the widget.
         // Pixels rather than a Nerd Font glyph, which needs a Nerd Font
         // installed to show at all.
         PixelIcon {
             id: icon
             Layout.alignment: Qt.AlignVCenter
+            Layout.topMargin: 1
             bitmap: [
                 ".X.X.",
                 "XXXXX",
+                "X...X",
                 "X...X",
                 "XXXXX"
             ]
@@ -85,9 +91,11 @@ Item {
         Text {
             id: label
             Layout.alignment: Qt.AlignVCenter
+            // Pixel Operator's figures sit high; the same nudge as Agents' counts.
+            Layout.topMargin: root.errored || root.stale ? 0 : 2
             renderType: Text.NativeRendering
             font.family: root.errored || root.stale ? root.font : root.numberFont
-            font.pixelSize: root.fontSize
+            font.pixelSize: root.errored || root.stale ? root.fontSize : root.numberSize
             font.features: { "tnum": 1 }
             // Prefer live data (minutes left, upcoming count) over Outlook
             // health glyphs when iCal is filling the gap.
@@ -100,17 +108,18 @@ Item {
             visible: root.nextTime !== "" && !root.inMeeting
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: nextText.implicitWidth + 10
-            Layout.preferredHeight: 16
+            Layout.preferredHeight: 18
             radius: 4
             color: Qt.alpha(Theme.palette.fg, 0.08)
 
             Text {
                 id: nextText
                 anchors.centerIn: parent
+                anchors.verticalCenterOffset: 1
                 text: root.nextTime
                 renderType: Text.NativeRendering
                 font.family: root.numberFont
-                font.pixelSize: root.fontSize
+                font.pixelSize: root.numberSize
                 color: root.soon ? Theme.palette.rose : Theme.palette.fg1
             }
         }

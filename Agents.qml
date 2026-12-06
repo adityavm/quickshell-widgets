@@ -30,10 +30,12 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 5
 
-        // A pixel robot, drawn like the Bluetooth glyphs (PixelIcon).
+        // A pixel robot, drawn like the Bluetooth glyphs (PixelIcon). Dimmed,
+        // as the meetings calendar is, so the counts carry the widget.
         PixelIcon {
             Layout.alignment: Qt.AlignVCenter
             Layout.topMargin: 1
+            opacity: 0.7
             tint: AgentState.waiting > 0 ? Theme.palette.love : AgentState.working > 0 ? Theme.palette.gold : AgentState.justFinished > 0 ? finished.color : Theme.palette.muted
             bitmap: [
                 "...X...",
