@@ -23,7 +23,7 @@ Singleton {
     id: root
 
     // The programs that count as agents, as they name themselves to Rex.
-    property var apps: ["pi", "claude"]
+    property var apps: ["pi", "claude", "claude-code"]
 
     // Rex's session ids, each followed by its own stream (below).
     property var sessions: []
