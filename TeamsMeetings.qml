@@ -104,13 +104,21 @@ Item {
         }
 
         // The upcoming start-time chip.
-        Rectangle {
+        // The text holds the row's line; only the background drops 2px so
+        // the figures, which sit low in the font, get even padding.
+        Item {
             visible: root.nextTime !== "" && !root.inMeeting
             Layout.alignment: Qt.AlignVCenter
             Layout.preferredWidth: nextText.implicitWidth + 10
             Layout.preferredHeight: 18
-            radius: 4
-            color: Qt.alpha(Theme.palette.fg, 0.08)
+
+            Rectangle {
+                width: parent.width
+                height: parent.height
+                y: 2
+                radius: 4
+                color: Qt.alpha(Theme.palette.fg, 0.08)
+            }
 
             Text {
                 id: nextText
