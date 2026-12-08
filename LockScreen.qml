@@ -6,7 +6,8 @@ import Quickshell.Wayland
 
 // On the lock screen, below the clock: two dark circles side by side, each a
 // pixel icon in its top-left and a large figure in the middle, in the theme's
-// dark palette whatever the system appearance. One pair per display.
+// dark palette whatever the system appearance. Only on the primary display,
+// the one with the menu bar, which is where the lock screen puts its clock.
 //
 //   agents    the count in each group with agents in it, in the group's
 //             colour as in the menu bar: love waiting, gold working, green
@@ -50,7 +51,13 @@ Scope {
     }
 
     Variants {
-        model: Quickshell.screens
+        // The primary display is the one at the origin of Qt's coordinates.
+        // Falls back to the first screen if none is (mid display change).
+        model: {
+            const screens = Quickshell.screens;
+            const primary = screens.find(s => s.x === 0 && s.y === 0) ?? screens[0];
+            return primary ? [primary] : [];
+        }
 
         DeskWidget {
             id: panel
