@@ -3,8 +3,9 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 
-// Temporary numbers, 1 to 9, for the open apps that have no key of their own in
-// named mode. Handed out when named mode is entered (and to apps that open while
+// Temporary numbers, up to 9, for the open apps that have no key of their own in
+// named mode. They start after the windows' numbers (WindowNumbers), so a digit
+// means one thing. Handed out when named mode is entered (and to apps that open while
 // it lasts), and taken back when it is left, which is what switching to an app
 // does. The numbers are written to a file for named-number.sh, which skhd runs
 // when a number is pressed in named mode.
@@ -46,9 +47,12 @@ Singleton {
         }
         const next = {};
         const used = {};
+        const taken = WindowNumbers.count;
+        for (let n = 1; n <= taken; n++)
+            used[n] = true;
         for (const app of others) {
             const key = app.name.toLowerCase();
-            if (numbers[key]) {
+            if (numbers[key] && !used[numbers[key]]) {
                 next[key] = numbers[key];
                 used[numbers[key]] = true;
             }
@@ -71,6 +75,12 @@ Singleton {
 
     onActiveChanged: sync()
     onOthersChanged: sync()
+    Connections {
+        target: WindowNumbers
+        function onCountChanged() {
+            root.sync();
+        }
+    }
     Component.onCompleted: {
         sync();
         write();

@@ -15,6 +15,7 @@ out the same way: against the screen's full frame, at desktop level, click-throu
 | `WorkspaceOverlay` | In move mode, each display's workspaces in its middle: the active one large and bright, the rest small and muted, above every window and widget. Fades out on leaving the mode |
 | `Planets` | In named mode, on an empty desk: every app with windows open, as dithered planets (bigger with more windows) on slowly drifting dotted orbits. Key and window count beside each; hover outlines one in a dithered rose ring, click switches to it. Apps with no key of their own get a temporary number, 1 to 9, to press (see below) |
 | `LockScreen` | While the Mac is locked, below the lock screen's clock, on the primary display only (the one with the menu bar and the clock): two small dark circles side by side, each with a pixel icon on its outline at the top-left and a large figure in the middle. One is the agents, a count per group in the group's colour as in the menu bar. The other is the minutes to the next meeting, or left in this one (rose when it's soon or now), and a muted 0 when no meetings are left. Dark with light figures in both appearances, with no names or subjects. Notifications hide while locked and show after unlocking. `preview: true` shows it unlocked, for layout; `topFraction` moves it |
+| `WindowBadges` | In named mode: a number, 1 to 9, in a small badge (in the other appearance's colours: dark in light mode, light in dark) straddling the top edge at the top right of every window showing on any display (displays left to right, then windows left to right, top to bottom). Press the number to focus that window |
 | `EmptyDesk` | On a workspace with no windows: its number, large and dithered, with a caption, over dunes of dots that scatter like sand under the pointer |
 
 Widgets sit in two stacks near the top-centre of the screen, growing outwards
@@ -118,12 +119,14 @@ milliseconds.
 
 ### Numbers in named mode
 
-Open apps with no `named < <key> : open …` binding get a number, 1 to 9, while
+Every window showing on any display gets a number first (`WindowNumbers.qml`,
+drawn by `WindowBadges`), written to `~/.cache/quickshell-window-numbers`.
+Open apps with no `named < <key> : open …` binding get the numbers after those, up to 9, while
 named mode lasts (`NamedNumbers.qml`): taken when the mode is entered, or when
 the app opens during it, and given up when the mode is left, which switching to
 an app (by key, number or click) does. The numbers are written to
 `~/.cache/quickshell-named-numbers`, and skhd runs `named-number.sh` for the
-digit:
+digit, which focuses the window holding it, else switches to the app:
 
 ```
 named < 1 : ~/.config/quickshell/desk/named-number.sh 1
@@ -163,6 +166,7 @@ taken out. "Cost" is the difference.
 | `Planets` | Named mode on an empty desk, 3 planets (2 named apps and 1 numbered) | not separable from the shell's 4.4% (4.5% with 2 planets); the default mode, same windows, was 4.0% | ≈ 146 MB (178 MB in the default mode) | A 100 ms clock tick while the planets show | 2026-11-29 |
 | `Notifications` | Empty stack, default mode, nothing shown (click-through `PanelWindow` only) | within noise (5.1–6.7% with vs 6.4–8.6% without, over 2 × 30 s samples each) | within noise (≈ 540 MB with vs ≈ 600 MB without) | Nothing: no timers, no polling; one-shot `pgrep` + `cat` on startup for the started/updated banner | 2026-11-30 |
 | `Notifications` | Firing 1 banner/sec for 30 s, cards animating in and dismissing | ≈ 11% total (+4–5% over idle baseline, per-banner animation + ListModel churn) | ≈ 625 MB while active, drops back once the stack empties | Only while banners are on screen | 2026-11-30 |
+| `WindowBadges` | 3 displays, 3 windows showing; with vs without, default mode and named mode | default: none (nothing runs outside named mode); named: within noise (5.3% with, 4.5% without) | named: ≈ +155 MB (329 MB with, 174 MB without): a full-screen surface per display with a badge; none in the default mode | Nothing outside named mode. In it: one `omniwmctl query windows` on entering, and a few more (150 ms apart, at most 7) after each window, focus or workspace change | 2026-12-09 |
 | `Workspaces`, `DateTime`, `Battery`, `Mode`, `WorkspaceOverlay`, `EmptyDesk` | | not measured yet | | | |
 | `Bluetooth` | Default mode, Corne keyboard and AirPods both connected, no animation | within noise (6.1% with vs 5.9% without) | within noise (540 MB with vs 542 MB without) | A 15 s poll of `system_profiler SPBluetoothDataType -json` (~200 ms per run) | 2026-12-01 |
 | `Agents` | Default mode, 2 Rex sessions, 2 pi agents (one working through the measurement, one idle) | within noise (6.5–6.8% without, 6.8% with) | within noise in the shell (194 MB both); the `rex events` streams are ≈ 37 MB RSS each, 110 MB for 3 | Nothing in the shell: no timers or polling. One `rex events` stream for the server and one per Rex session, each blocked until Rex sends an event; a snapshot of every pane when a stream starts | 2026-12-05 |
