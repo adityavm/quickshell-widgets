@@ -127,6 +127,10 @@ ShellRoot {
     // The skhd mode's icon, left of the notch, in any mode but the default.
     Mode {}
 
+    // On the lock screen, below the clock: the agents and the next meeting.
+    // (preview: true shows it unlocked, for laying it out.)
+    LockScreen {}
+
     // In move mode: each display's workspaces, large, in its middle.
     WorkspaceOverlay {
         modes: ["move"]

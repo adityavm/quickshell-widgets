@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Cocoa
 import Quickshell.Wayland
 
 // The visible side of Notify: a column stacking downwards from the top-right
@@ -22,7 +23,10 @@ DeskWidget {
         const focused = OmniWM.focusedScreen();
         return focused ? Screens.key(focused) === Screens.key(modelData) : modelData === Quickshell.screens[0];
     }
-    visible: insetsKnown && onFocusedScreen
+    // Never on the lock screen: the Overlay layer draws above it, and
+    // anyone at the Mac could read the cards.
+    readonly property bool locked: SessionLock.isLocked
+    visible: insetsKnown && onFocusedScreen && !locked
 
     // Placement: top-right corner, offset in points.
     property real topOffset: 36
@@ -53,7 +57,10 @@ DeskWidget {
             // Only the focused copy builds cards, so the others hold no
             // delegates or timers. Moving focus rebuilds them there, each
             // with a fresh dismiss timer.
-            model: root.onFocusedScreen ? Notify.model : null
+            // Built only while unlocked, too: cards that arrive while
+            // locked wait in Notify.model and get their full time on screen
+            // after unlocking, not dismissed unseen behind the lock.
+            model: root.onFocusedScreen && !root.locked ? Notify.model : null
 
             delegate: Rectangle {
                 id: card

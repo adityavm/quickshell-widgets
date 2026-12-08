@@ -17,6 +17,9 @@ Singleton {
     // The same theme's other appearance: light colours in dark mode and dark
     // ones in light mode, for surfaces that should stand out (notifications).
     readonly property var inversePalette: (palettes[name] ?? palettes.rosepine)[dark ? "light" : "dark"]
+    // The theme's dark appearance whatever the system's, for surfaces that
+    // are always dark (the lock screen).
+    readonly property var darkPalette: (palettes[name] ?? palettes.rosepine).dark
     // The three families the widgets share. `mono` is a fallback chain, for
     // `font.families`; the others are one family each.
     property string serif: "Baskerville"
