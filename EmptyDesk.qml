@@ -233,7 +233,7 @@ Scope {
                         }
 
                         Repeater {
-                            model: Meetings.events.slice(0, root.columnRows)
+                            model: MeetingsBackend.events.slice(0, root.columnRows)
                             delegate: Row {
                                 spacing: 10
                                 required property var modelData
@@ -257,7 +257,7 @@ Scope {
                         // column blank.
                         Column {
                             spacing: 2
-                            visible: Meetings.events.length === 0
+                            visible: MeetingsBackend.events.length === 0
                             CaptionLine {
                                 text: "no meetings today"
                                 color: Theme.palette.fg1

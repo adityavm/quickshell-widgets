@@ -18,6 +18,7 @@ out the same way: against the screen's full frame, at desktop level, click-throu
 | `WindowBadges` | In named mode: a number, 1 to 9, in a small badge (in the other appearance's colours: dark in light mode, light in dark) straddling the top edge at the top right of every window showing on any display (at the top left when the window runs off the right of every display, as a Niri column scrolled past the edge does) (displays left to right, then windows left to right, top to bottom). Press the number to focus that window |
 | `Glance` | On `touch ~/.cache/quickshell-glance/toggle` (skhd: hyper - space; again to close) or `qs ipc -c desk call glance toggle`: a black panel grows out of the notch, with a small bounce as it lands, on the focused display (out of the top edge where there is none) with a big clock, the next meeting and the time to it (and the one in progress, with time left), unread Slack conversations (DMs first, see below), and every running `tt` block with its note and elapsed time. Click it to close; it closes on locking |
 | `EmptyDesk` | On a workspace with no windows: its number, large and dithered, with a caption, over dunes of dots that scatter like sand under the pointer |
+| `NotchMeeting` | On a notched display, while a meeting starts within 15 minutes (and you're not in one): a black wing grown out of the notch's left side with an orange calendar glyph and the minutes to it. The `Meetings` badge leaves the menu bar meanwhile, and the left stack moves out to make room. Other displays keep the badge. `preview: true` shows it at any time, for layout |
 
 Widgets sit in two stacks near the top-centre of the screen, growing outwards
 from the middle: `Workspaces` in a `LeftStack` (right-aligned, growing
@@ -100,12 +101,13 @@ Everything is set in `shell.qml`:
 
 ### Slack in the glance
 
-`Glance` lists unread Slack conversations through the Web API, with a user
-token (`xoxp-…`) from a Slack app with the user scopes `channels:read`,
-`groups:read`, `im:read`, `mpim:read`, `users:read` (and the four `*:history`
-scopes, used where `conversations.info` gives no unread count). The token lives
-in the login Keychain, never in a file. Without one, the glance has no Slack
-section:
+`Glance` lists unread Slack DMs and group DMs (people and apps; channels are
+left to the Slack app) through the Web API, with a user token (`xoxp-…`) from
+a Slack app with the user scopes `im:read`, `mpim:read`, `users:read` (and
+`im:history`, `mpim:history`, used where `conversations.info` gives no unread
+count). The token lives
+in the login Keychain, never in a file. Without one, or with everything read,
+the glance has no Slack section:
 
 ```sh
 ~/.config/quickshell/desk/slack-token.sh set     # hidden prompt; then checks it and lists its scopes
@@ -121,18 +123,25 @@ own process (not in arguments, logs or the cache). Options are in
 slack-keychain: slack-glance   # the Keychain service the token is under
 slack-max: 6                   # conversations to list
 slack-ignore: random, social   # left out, without the #
-slack-skip-after-days: 7       # channels not read in this long count as read (muted ones)
+slack-badge: on                # go by the Slack app's Dock badge (off: sweep on a timer)
 ```
 
-Slack has no single "what is unread" call, so each conversation is asked for
-on its own; to stay under the rate limit, each run (on opening the glance, then
-every minute while it shows) re-checks every conversation it shows as unread,
-so one you have read clears on the next run, then the least recently checked
-others, up to 40 in all, from a cache in `~/.cache/quickshell-glance-slack.json`. With many
-channels the first full sweep takes a few openings ("checked n/m" shows
-meanwhile), DMs first. Muted channels can't be told apart through the API
-(it needs the legacy `read` scope), but Slack stops moving your read marker in
-them, so a channel not read in `slack-skip-after-days` counts as read. Closed DMs
+Slack has no single "what is unread" call for a user token, so each DM is
+asked for on its own. To keep that rare, each run (on opening the glance, then
+every minute while it shows) first reads the Slack app's Dock badge (DMs and
+mentions) with `lsappinfo`, which is local and free:
+
+- no badge: everything counts as read, no API calls;
+- the same badge as last run: nothing new, no API calls;
+- a lower badge: the DMs shown as unread are re-checked, so a read one clears;
+- a higher badge: those, then the other DMs, most recently active first, up to
+  40 calls a run, until the unreads found add up to the badge ("checked n/m"
+  shows meanwhile). A mention in a channel also raises the badge, and then the
+  sweep runs through every DM once (about 180 calls over 5 runs) finding nothing.
+
+With Slack not running, or `slack-badge: off`, it sweeps the least recently
+checked DMs, 40 a run. Results are cached in
+`~/.cache/quickshell-glance-slack.json`. Closed DMs
 (which keep a stale count), your own messages, joins, leaves and huddle
 notices aren't counted. Unread thread replies are not shown: Slack's public API has no
 call for them (they don't count towards a conversation's unreads). A bot token
@@ -219,8 +228,9 @@ taken out. "Cost" is the difference.
 | `Workspaces`, `DateTime`, `Battery`, `Mode`, `WorkspaceOverlay`, `EmptyDesk` | | not measured yet | | | |
 | `Bluetooth` | Default mode, Corne keyboard and AirPods both connected, no animation | within noise (6.1% with vs 5.9% without) | within noise (540 MB with vs 542 MB without) | A 15 s poll of `system_profiler SPBluetoothDataType -json` (~200 ms per run) | 2026-12-01 |
 | `Agents` | Default mode, 2 Rex sessions, 2 pi agents (one working through the measurement, one idle) | within noise (6.5–6.8% without, 6.8% with) | within noise in the shell (194 MB both); the `rex events` streams are ≈ 37 MB RSS each, 110 MB for 3 | Nothing in the shell: no timers or polling. One `rex events` stream for the server and one per Rex session, each blocked until Rex sends an event; a snapshot of every pane when a stream starts | 2026-12-05 |
-| `LockScreen` | Locked, the circles showing (1 agent working, no meetings left), vs taken out of `shell.qml` | within noise (0.3–0.6% with, 0.3–0.4% without) | within noise (143–145 MB with, 141 MB without) | Nothing: no window while unlocked, and nothing of its own while locked (no timers, polling or animation). It reads `AgentState` and `Meetings`, whose 1-minute tick and polls run anyway for the menu-bar widgets | 2026-12-08 |
-| `Glance` | Closed, then open (clock ticking each second, 2 tt blocks, 1 meeting), vs taken out of `shell.qml`; built-in display | closed: within noise (4.2 to 4.7% with, 6.8% without, a post-reload sample); open: ≈ +0.5% (4.9% open vs 4.4% closed) | closed: within noise (218 to 237 MB with, 223 MB without); open: ≈ +10 MB | Nothing while closed: no window, the seconds clock off, no polling; a kqueue watch on `~/.cache/quickshell-glance/toggle` (no cost until it is touched). While open: a 1 s clock tick, `tt status` on opening and every 30 s, `slack-unreads.py` on opening and every 60 s (a separate process: ≈ 2.7 s, 0.6 s CPU and 29 MB per run, up to 40 Slack API calls; the shell itself was 1.3% open vs 1.2% closed with it on), and a window about 540 × 380 pt | 2026-12-09 |
+| `LockScreen` | Locked, the circles showing (1 agent working, no meetings left), vs taken out of `shell.qml` | within noise (0.3–0.6% with, 0.3–0.4% without) | within noise (143–145 MB with, 141 MB without) | Nothing: no window while unlocked, and nothing of its own while locked (no timers, polling or animation). It reads `AgentState` and `MeetingsBackend`, whose 1-minute tick and polls run anyway for the menu-bar widgets | 2026-12-08 |
+| `NotchMeeting` | The wing showing (`preview: true`), not showing, and taken out of `shell.qml` | within noise (5.3% showing, 6.1% not showing, 6.3% without) | within noise (129–130 MB with; reloads during the test pushed the without figure up) | Nothing: a 1x1 window unless a meeting is up next, and nothing of its own while it shows (no timers, polling or animation once grown). It reads `MeetingsBackend`'s 1-minute tick | 2026-12-10 |
+| `Glance` | Closed, then open (clock ticking each second, 2 tt blocks, 1 meeting), vs taken out of `shell.qml`; built-in display | closed: within noise (4.2 to 4.7% with, 6.8% without, a post-reload sample); open: ≈ +0.5% (4.9% open vs 4.4% closed) | closed: within noise (218 to 237 MB with, 223 MB without); open: ≈ +10 MB | Nothing while closed: no window, the seconds clock off, no polling; a kqueue watch on `~/.cache/quickshell-glance/toggle` (no cost until it is touched). While open: a 1 s clock tick, `tt status` on opening and every 30 s, `slack-unreads.py` on opening and every 60 s (a separate process; with the Dock badge unchanged or gone ≈ 0.15 s, 0.08 s CPU, 18 MB and no Slack API calls per run, measured 2026-12-10; only when the badge goes up up to 40 calls, ≈ 2.7 s, 0.6 s CPU and 29 MB; the shell itself was 1.3% open vs 1.2% closed with it on), and a window about 540 × 380 pt | 2026-12-09 |
 | `WakeReload` | Awake, idle (one `osascript` child blocked on the wake notification) | none in the shell | none in the shell; the child is a few MB | Nothing in the shell: no timers or polling; the child waits on `NSWorkspaceDidWakeNotification`. Each wake costs one full reload, 3 s after waking | 2026-12-04 |
 
 The shell as a whole, in named mode on an empty desk, was 4.5% CPU and 166 MB.

@@ -13,11 +13,18 @@ the service named by `slack-keychain` in ~/.config/widgets/glance.conf (see
 slack-token.sh). It is read with /usr/bin/security and only used in this
 process: never printed, logged, passed as an argument or written to disk.
 
-Slack has no "what is unread" call for user tokens, so each conversation is
-asked for on its own (conversations.info, Tier 3: about 50 a minute). To stay
-under that, results are cached in ~/.cache/quickshell-glance-slack.json and
-each run re-checks every conversation now showing as unread, then up to
-BUDGET in all with the least recently checked. The list of conversations is re-read every LIST_TTL seconds.
+Only DMs and group DMs are watched. Slack has no "what is unread" call for
+user tokens, so each one is asked for on its own (conversations.info), and the
+Slack app's Dock badge (DMs and mentions, read locally) decides when:
+  badge gone       everything counts as read; no API calls
+  badge unchanged  nothing new; no API calls
+  badge down       re-check the DMs showing as unread
+  badge up         also sweep the rest, most recently active first, up to
+                   BUDGET calls a run, until the badge is accounted for
+Without a badge to go by (Slack not running, or slack-badge: off) it sweeps
+the least recently checked, BUDGET a run. Results are cached in
+~/.cache/quickshell-glance-slack.json; the DM list is re-read every LIST_TTL
+seconds, and only on runs that call the API.
 
     slack-unreads.py           the unread conversations
     slack-unreads.py --check   test the token and list its scopes
@@ -26,6 +33,7 @@ BUDGET in all with the least recently checked. The list of conversations is re-r
 import concurrent.futures as cf
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -43,8 +51,8 @@ LIST_TTL = 15 * 60  # seconds before the conversation list is re-read
 USER_TTL = 24 * 3600
 THREADS = 6
 
-NEEDED = ["channels:read", "groups:read", "im:read", "mpim:read", "users:read"]
-HISTORY = ["channels:history", "groups:history", "im:history", "mpim:history"]
+NEEDED = ["im:read", "mpim:read", "users:read"]
+HISTORY = ["im:history", "mpim:history"]
 
 
 class RateLimited(Exception):
@@ -59,7 +67,7 @@ class ApiError(Exception):
 
 def conf():
     out = {"slack-keychain": "slack-glance", "slack-max": "6", "slack-ignore": "",
-           "slack-skip-after-days": "7"}
+           "slack-badge": "on"}
     try:
         with open(CONF) as f:
             for line in f:
@@ -77,6 +85,17 @@ def token(service):
                        capture_output=True, text=True)
     t = r.stdout.strip()
     return t if r.returncode == 0 and t else None
+
+
+def dock_badge():
+    """The Slack app's Dock badge as a number (0 for none, or a bare dot for
+    unread channels), or None if Slack isn't running."""
+    r = subprocess.run(["/usr/bin/lsappinfo", "info", "-only", "StatusLabel", "Slack"],
+                       capture_output=True, text=True)
+    if r.returncode != 0 or "ASN:" not in r.stdout:
+        return None
+    m = re.search(r'"label"="([^"]*)"', r.stdout)
+    return int(m.group(1)) if m and m.group(1).isdigit() else 0
 
 
 # A bot token (xoxb-) sees only the bot's own conversations, not your unreads.
@@ -122,7 +141,7 @@ def save_cache(cache):
 def list_conversations(tok):
     convs, cursor = {}, ""
     while True:
-        params = {"types": "public_channel,private_channel,mpim,im",
+        params = {"types": "mpim,im",
                   "exclude_archived": "true", "limit": 200}
         if cursor:
             params["cursor"] = cursor
@@ -130,8 +149,7 @@ def list_conversations(tok):
         for c in data.get("channels", []):
             if c.get("is_user_deleted"):
                 continue
-            kind = "im" if c.get("is_im") else "group" if c.get("is_mpim") else \
-                "private" if c.get("is_private") else "channel"
+            kind = "im" if c.get("is_im") else "group"
             convs[c["id"]] = {"kind": kind, "name": c.get("name") or "", "user": c.get("user") or ""}
         cursor = data.get("response_metadata", {}).get("next_cursor", "")
         if not cursor:
@@ -142,30 +160,29 @@ def list_conversations(tok):
 QUIET = {"channel_join", "channel_leave", "huddle_thread", "bot_add", "bot_remove"}
 
 
-def unread_count(tok, cid, kind, me, skip_after):
-    """Unread messages in a conversation: those since your read marker
-    (last_read), not counting your own or the QUIET kinds.
-
-    Channels you haven't read in `skip_after` seconds count as none: Slack
-    stops moving the marker in muted channels and the API won't say which
-    those are. A closed DM, or one never opened (marker 0), counts as none."""
+def unread_count(tok, cid, me):
+    """(unread, latest): messages since your read marker (last_read), not
+    counting your own or the QUIET kinds, and when the newest one was sent.
+    A closed DM, or one never opened (marker 0), counts as none."""
     ch = api(tok, "conversations.info", channel=cid).get("channel", {})
+    try:
+        latest = float((ch.get("latest") or {}).get("ts") or ch.get("last_read") or 0)
+    except ValueError:
+        latest = 0
     # A closed DM keeps its old count but isn't shown; a new message reopens it.
-    if kind in ("im", "group") and ch.get("is_open") is False:
-        return 0
+    if ch.get("is_open") is False:
+        return 0, latest
     if "unread_count_display" in ch:
-        return ch["unread_count_display"]
+        return ch["unread_count_display"], latest
     try:
         last = float(ch.get("last_read") or 0)
     except ValueError:
         last = 0
     if last <= 0:
-        return 0
-    if kind in ("channel", "private") and skip_after > 0 and time.time() - last > skip_after:
-        return 0
+        return 0, latest
     hist = api(tok, "conversations.history", channel=cid, oldest=ch["last_read"], limit=100)
     return sum(1 for m in hist.get("messages", [])
-               if m.get("subtype") not in QUIET and not m.get("hidden") and m.get("user") != me)
+               if m.get("subtype") not in QUIET and not m.get("hidden") and m.get("user") != me), latest
 
 
 def user_name(tok, uid):
@@ -211,44 +228,43 @@ def main():
         return
     now = time.time()
     cache = load_cache()
-    convs = cache.get("convs", {})
+    convs = {cid: v for cid, v in cache.get("convs", {}).items() if v["kind"] in ("im", "group")}
     users = cache.get("users", {})
     error = ""
 
-    if now < cache.get("retryAt", 0):
+    use_badge = c["slack-badge"].lower() not in ("off", "no", "false")
+    badge = dock_badge() if use_badge else None
+    prev = cache.get("badge")
+    # DMs still to check since the badge last went up; "all" until listed.
+    pending = cache.get("pending", [])
+    if badge is not None and (prev is None or badge > prev):
+        pending = "all"
+    elif badge is None:
+        pending = []
+    unread_now = [cid for cid, v in convs.items() if v.get("count")]
+    if badge == 0:
+        # Nothing on the badge: whatever was unread has been read.
+        for v in convs.values():
+            v["count"] = 0
+        pending, calls = [], False
+    elif badge is not None:
+        calls = bool(pending) or badge != prev or not convs
+    else:
+        calls = True
+
+    if not calls:
+        pass
+    elif now < cache.get("retryAt", 0):
         error = "rate limited"
     else:
-        try:
-            if now - cache.get("listedAt", 0) > LIST_TTL or not convs:
-                fresh = list_conversations(tok)
-                for cid, v in fresh.items():
-                    old = convs.get(cid, {})
-                    v["checked"], v["count"] = old.get("checked", 0), old.get("count", 0)
-                convs = fresh
-                cache["listedAt"] = now
-
-            if not cache.get("me"):
-                cache["me"] = api(tok, "auth.test").get("user_id", "")
-            try:
-                skip_after = float(c["slack-skip-after-days"]) * 86400
-            except ValueError:
-                skip_after = 7 * 86400
-            # Whatever shows as unread is re-checked every run, so reading it
-            # clears it on the next one. The rest of the budget sweeps the
-            # others, least recently checked first and, among equals, DMs first.
-            first = {"im": 0, "group": 1, "private": 2, "channel": 2}
-            unread_now = [cid for cid, v in convs.items() if v.get("count")]
-            rest = sorted((cid for cid, v in convs.items()
-                           if not v.get("count") and now - v.get("checked", 0) > CHECK_TTL),
-                          key=lambda cid: (convs[cid].get("checked", 0), first[convs[cid]["kind"]]))
-            due = unread_now + rest[:max(0, BUDGET - len(unread_now))]
+        def run(due):
+            nonlocal error
             with cf.ThreadPoolExecutor(THREADS) as pool:
-                futures = {pool.submit(unread_count, tok, cid, convs[cid]["kind"], cache["me"], skip_after): cid
-                           for cid in due}
+                futures = {pool.submit(unread_count, tok, cid, cache["me"]): cid for cid in due}
                 for f in cf.as_completed(futures):
                     cid = futures[f]
                     try:
-                        convs[cid]["count"] = f.result()
+                        convs[cid]["count"], convs[cid]["latest"] = f.result()
                         convs[cid]["checked"] = now
                     except RateLimited as e:
                         cache["retryAt"] = now + e.retry
@@ -258,6 +274,42 @@ def main():
                             convs[cid]["count"], convs[cid]["checked"] = 0, now
                         else:
                             error = str(e)
+            return [cid for cid in due if convs[cid].get("checked") == now]
+
+        try:
+            if now - cache.get("listedAt", 0) > LIST_TTL or not convs:
+                fresh = list_conversations(tok)
+                for cid, v in fresh.items():
+                    old = convs.get(cid, {})
+                    for k in ("checked", "count", "latest"):
+                        v[k] = old.get(k, 0)
+                convs = fresh
+                cache["listedAt"] = now
+
+            if not cache.get("me"):
+                cache["me"] = api(tok, "auth.test").get("user_id", "")
+            first = {"im": 0, "group": 1}
+            # Whatever shows as unread is re-checked first, so reading it
+            # clears it. If that accounts for the badge, nothing else is.
+            run(unread_now)
+            if badge is None:
+                rest = sorted((cid for cid, v in convs.items()
+                               if not v.get("count") and now - v.get("checked", 0) > CHECK_TTL),
+                              key=lambda cid: (convs[cid].get("checked", 0), first[convs[cid]["kind"]]))
+            else:
+                if pending == "all":
+                    pending = list(convs)
+                pending = [cid for cid in pending if cid in convs and convs[cid].get("checked") != now]
+                if sum(v.get("count", 0) for v in convs.values()) >= badge:
+                    pending = []
+                # The most recently active first: that is where a new message usually is.
+                rest = sorted(pending, key=lambda cid: (-convs[cid].get("latest", 0), first[convs[cid]["kind"]]))
+            if not error:
+                done = set(run(rest[:max(0, BUDGET - len(unread_now))]))
+                if badge is not None:
+                    pending = [cid for cid in pending if cid not in done]
+                    if sum(v.get("count", 0) for v in convs.values()) >= badge:
+                        pending = []
 
             for v in convs.values():
                 uid = v.get("user")
@@ -271,6 +323,9 @@ def main():
             error = str(e)
 
     cache["convs"], cache["users"] = convs, users
+    # A badge change only counts as seen once its checks went through.
+    cache["badge"] = prev if error and calls else badge
+    cache["pending"] = pending
     save_cache(cache)
 
     if error and error != "rate limited" and not any(v.get("checked") for v in convs.values()):
@@ -294,7 +349,10 @@ def main():
         limit = max(0, int(c["slack-max"]))
     except ValueError:
         limit = 6
-    checked = sum(1 for v in convs.values() if v.get("checked"))
+    if badge is None:
+        checked = sum(1 for v in convs.values() if v.get("checked"))
+    else:
+        checked = len(convs) - (len(convs) if pending == "all" else len(pending))
     print(json.dumps({
         "ok": True,
         "channels": unread[:limit],

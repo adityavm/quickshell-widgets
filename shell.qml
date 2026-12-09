@@ -41,6 +41,8 @@ ShellRoot {
                 // Takes clicks: the workspace numbers switch workspace.
                 clickable: true
                 spacing: 16
+                // Out of the way of the meeting wing on the notch's left.
+                notchHalfGap: 120 + (notchMeeting.active ? notchMeeting.wingWidth + notchMeeting.ear : 0)
 
                 // This display's workspaces, the one showing underlined.
                 Workspaces {
@@ -49,9 +51,11 @@ ShellRoot {
                     fontSize: numberSize
                 }
 
-                // Teams meeting indicator.
-                TeamsMeetings {
+                // Teams meeting indicator; in the notch (NotchMeeting)
+                // instead while a meeting is up next.
+                Meetings {
                     Layout.leftMargin: 4
+                    inNotch: notchMeeting.active && Screens.notch(display.modelData) !== null
                 }
 
                 // Coding agents (pi, claude) and what they are doing,
@@ -136,7 +140,16 @@ ShellRoot {
 
     // Out of the notch, on `qs ipc -c desk call glance toggle`: a big clock,
     // the next meeting and the running tt blocks.
-    Glance {}
+    Glance {
+        id: glance
+    }
+
+    // A wing on the notch's left, while a meeting starts within 15
+    // minutes: the time to it. Notched displays only.
+    NotchMeeting {
+        id: notchMeeting
+        hidden: glance.open
+    }
 
     // In move mode: each display's workspaces, large, in its middle.
     WorkspaceOverlay {

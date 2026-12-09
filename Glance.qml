@@ -17,7 +17,7 @@ import Quickshell.Wayland
 //
 // Nothing runs while it is closed: the window is released, the seconds clock
 // is off, and `tt status` and slack-unreads.py only run while it shows (on
-// opening, then every 30 s and 60 s). Meetings come from the Meetings
+// opening, then every 30 s and 60 s). Meetings come from the MeetingsBackend
 // singleton, which polls anyway. Click it to close it.
 Scope {
     id: root
@@ -98,8 +98,8 @@ Scope {
 
     // ---- Meetings -------------------------------------------------------
 
-    readonly property var current: Meetings.events.find(e => e.start <= now && e.end > now) ?? null
-    readonly property var next: Meetings.events.find(e => e.start > now) ?? null
+    readonly property var current: MeetingsBackend.events.find(e => e.start <= now && e.end > now) ?? null
+    readonly property var next: MeetingsBackend.events.find(e => e.start > now) ?? null
 
     // "12m" under the hour, "1h05" above, "<1m" in the last minute.
     function duration(ms: real): string {
@@ -250,15 +250,18 @@ Scope {
 
             deskLayer: WlrLayer.Overlay
             animate: false
-            visible: insetsKnown && progress > 0
+            // Kept mapped, at 1x1 while closed: a released window comes back
+            // as a new one, drawn a few points down for its first frames.
+            visible: insetsKnown
+            readonly property bool open: shown || progress > 0
             mask: Region {
-                item: panel
+                item: win.open ? panel : null
             }
 
             top: 0
             left: Math.round(centre - implicitWidth / 2)
-            implicitWidth: fullWidth + 2 * root.ear + 2 * slack
-            implicitHeight: fullHeight + slack
+            implicitWidth: open ? fullWidth + 2 * root.ear + 2 * slack : 1
+            implicitHeight: open ? fullHeight + slack : 1
 
             Item {
                 id: panel
@@ -468,6 +471,7 @@ Scope {
                         }
 
                         Rectangle {
+                            visible: slackList.visible || ttList.visible
                             Layout.fillWidth: true
                             Layout.preferredHeight: 1
                             color: root.pal.bg1
@@ -478,8 +482,10 @@ Scope {
                             id: slackList
                             Layout.fillWidth: true
                             spacing: 5
-                            // Not set up (no token in the Keychain): no section at all.
+                            // Only with something to say: unreads, or an error. Not set up
+                            // (no token in the Keychain) or all read: no section at all.
                             visible: root.slack !== null && !root.slack.noToken
+                                && (root.slack.ok === false || (root.slack.channels ?? []).length > 0)
 
                             readonly property var s: root.slack ?? {}
 
@@ -512,14 +518,6 @@ Scope {
                                         return parts.join(" · ");
                                     }
                                 }
-                            }
-
-                            Text {
-                                visible: slackList.s.ok === true && (slackList.s.channels ?? []).length === 0
-                                text: "all read"
-                                font.family: Theme.mono
-                                font.pixelSize: 12
-                                color: root.pal.muted
                             }
 
                             Repeater {
@@ -565,6 +563,7 @@ Scope {
                             }
 
                             Rectangle {
+                                visible: ttList.visible
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 1
                                 Layout.topMargin: 9
@@ -572,18 +571,12 @@ Scope {
                             }
                         }
 
-                        // Running tt blocks.
+                        // Running tt blocks; no section when nothing is tracked.
                         ColumnLayout {
+                            id: ttList
+                            visible: root.blocks.length > 0
                             Layout.fillWidth: true
                             spacing: 8
-
-                            Text {
-                                visible: root.blocks.length === 0
-                                text: "nothing tracked"
-                                font.family: Theme.mono
-                                font.pixelSize: 12
-                                color: root.pal.muted
-                            }
 
                             Repeater {
                                 model: root.blocks

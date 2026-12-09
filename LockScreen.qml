@@ -18,7 +18,7 @@ import Quickshell.Wayland
 // The Overlay layer is what lets it draw there: quickshell-macos moves Overlay
 // panels into a SkyLight space above the lock screen while locked. The window
 // only exists while locked (visible follows SessionLock.isLocked), and it reads
-// AgentState and Meetings, which run anyway for the menu-bar widgets, so it
+// AgentState and MeetingsBackend, which run anyway for the menu-bar widgets, so it
 // adds no polling. Nothing animates.
 //
 // Only figures: no agent, session or meeting names, since anyone at the Mac
@@ -151,9 +151,9 @@ Scope {
                 Rectangle {
                     id: meeting
 
-                    readonly property bool inMeeting: Meetings.outlookInMeeting
-                    readonly property real nextStart: Meetings.outlookNextStart
-                    readonly property int minsToNext: nextStart > 0 ? Math.max(0, Math.ceil((nextStart - Meetings.now) / 60000)) : -1
+                    readonly property bool inMeeting: MeetingsBackend.outlookInMeeting
+                    readonly property real nextStart: MeetingsBackend.outlookNextStart
+                    readonly property int minsToNext: nextStart > 0 ? Math.max(0, Math.ceil((nextStart - MeetingsBackend.now) / 60000)) : -1
                     readonly property bool soon: minsToNext >= 0 && minsToNext <= 10
                     readonly property bool none: !inMeeting && minsToNext < 0
 
@@ -191,7 +191,7 @@ Scope {
 
                     Text {
                         anchors.centerIn: parent
-                        text: meeting.inMeeting ? root.duration(Meetings.outlookMinsLeft) : meeting.none ? "0" : root.duration(meeting.minsToNext)
+                        text: meeting.inMeeting ? root.duration(MeetingsBackend.outlookMinsLeft) : meeting.none ? "0" : root.duration(meeting.minsToNext)
                         renderType: Text.NativeRendering
                         font.family: Theme.numeral
                         font.pixelSize: root.sizeFor(text.length)
