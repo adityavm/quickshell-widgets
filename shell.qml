@@ -134,6 +134,10 @@ ShellRoot {
     // (preview: true shows it unlocked, for laying it out.)
     LockScreen {}
 
+    // Out of the notch, on `qs ipc -c desk call glance toggle`: a big clock,
+    // the next meeting and the running tt blocks.
+    Glance {}
+
     // In move mode: each display's workspaces, large, in its middle.
     WorkspaceOverlay {
         modes: ["move"]

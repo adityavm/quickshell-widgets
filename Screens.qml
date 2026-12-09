@@ -54,6 +54,12 @@ Singleton {
         return !!(OmniWM.insets[k] || byGeometry[k]);
     }
 
+    // The notch as {left, width, height} in points from the screen's top
+    // left, or null on a display without one. Only the probe knows it.
+    function notch(screen): var {
+        return byGeometry[key(screen)]?.notch ?? null;
+    }
+
     function refresh(): void {
         if (!probe.running)
             probe.running = true;
@@ -87,6 +93,14 @@ Singleton {
                     left: v.origin.x - f.origin.x,
                     right: (f.origin.x + f.size.width) - (v.origin.x + v.size.width),
                 };
+                // The notch: the gap between the menu bar's two halves.
+                const l = s.auxiliaryTopLeftArea, r = s.auxiliaryTopRightArea;
+                if (l && r && l.size.width > 0 && r.size.width > 0)
+                    out[key].notch = {
+                        left: l.size.width,
+                        width: f.size.width - l.size.width - r.size.width,
+                        height: l.size.height,
+                    };
             }
             JSON.stringify(out);`]
         stdout: StdioCollector {
