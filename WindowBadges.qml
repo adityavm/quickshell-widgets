@@ -3,7 +3,9 @@ import Quickshell
 import Quickshell.Wayland
 
 // In named mode: each showing window's number (WindowNumbers) in a small
-// badge at its top right, straddling the top edge, half in and half out.
+// badge at its top right, straddling the top edge, half in and half out; at
+// its top left instead when the right edge runs off every display (a Niri
+// column past the screen's edge).
 // Press the number to focus the window (named-number.sh).
 //
 // One full-screen, click-through surface per display, above every window, and
@@ -11,7 +13,7 @@ import Quickshell.Wayland
 Scope {
     id: root
 
-    // Gap between the badge and the window's right edge, clear of its rounded corner.
+    // Gap between the badge and the window's edge, clear of its rounded corner.
     property real inset: 16
     property real fontSize: 16
     property real padding: 7
@@ -24,25 +26,38 @@ Scope {
     // The other appearance's colours: a dark plate in light mode, a light one in dark.
     readonly property var palette: Theme.inversePalette
 
+    function onAnyScreen(x: real, y: real): bool {
+        return Quickshell.screens.some(s => x > s.x && x <= s.x + s.width && y >= s.y && y < s.y + s.height);
+    }
+
+    // Where a window's badge goes: {x, y, left}, in global coordinates; x is the
+    // badge's anchor edge (its right edge, or its left when left is true).
+    function anchorOf(w): var {
+        const right = w.x + w.width - inset;
+        if (onAnyScreen(right, w.y))
+            return { x: right, y: w.y, left: false };
+        return { x: w.x + inset, y: w.y, left: true };
+    }
+
     Variants {
         model: Quickshell.screens
 
         DeskWidget {
             id: layer
 
-            // This screen's windows, by where their badge lands: {number, right,
-            // top}, the window's top-right corner on this screen.
+            // This screen's windows, by where their badge lands: {number, x,
+            // top, left}, the badge's anchor on this screen.
             readonly property var here: {
                 const s = modelData;
                 if (!s)
                     return [];
-                return WindowNumbers.windows.filter(w => {
-                    const bx = w.x + w.width - root.inset, by = w.y;
-                    return bx > s.x && bx <= s.x + s.width && by >= s.y && by < s.y + s.height;
-                }).map(w => ({
-                            number: w.number,
-                            right: w.x + w.width - s.x,
-                            top: w.y - s.y
+                return WindowNumbers.windows.map(w => Object.assign({
+                            number: w.number
+                        }, root.anchorOf(w))).filter(a => (a.left ? a.x >= s.x && a.x < s.x + s.width : a.x > s.x && a.x <= s.x + s.width) && a.y >= s.y && a.y < s.y + s.height).map(a => ({
+                            number: a.number,
+                            x: a.x - s.x,
+                            top: a.y - s.y,
+                            left: a.left
                         }));
             }
 
@@ -76,7 +91,7 @@ Scope {
                         height: root.badgeHeight
                         radius: root.radius
                         color: root.palette.bg
-                        x: Math.round(modelData.right - root.inset - width)
+                        x: Math.round(modelData.left ? modelData.x : modelData.x - width)
                         y: Math.max(0, Math.round(modelData.top - height / 2))
 
                         scale: root.on ? 1 : 0.85
