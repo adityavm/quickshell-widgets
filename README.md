@@ -80,8 +80,10 @@ Everything is set in `shell.qml`:
   between the two stacks). `notchInsetThreshold` (default 30pt) picks which
   of the two a given display gets. Both are `TopStack` with `side` set.
 - `focusStyle` — the focus ring: `"techno"` (`TechnoRing`: + marks at the
-  focused window's corners over a hatched quad) or `"dots"` (`FocusRing`: the
-  dithered ring of light). Only the chosen one is loaded.
+  focused window's corners over a hatched quad, stacked directly under the
+  focused window so anything above it covers it; needs quickshell-macos's
+  `PanelWindow.belowWindow`) or `"dots"` (`FocusRing`: the dithered ring of
+  light). Only the chosen one is loaded.
 - `Workspaces { fontSize; spacing; fontFamily }` — the numbers' size, gap and
   font (the theme's serif by default).
 - `Battery { lowBelow }` — the percentage below which the head pip turns red.
@@ -220,7 +222,7 @@ taken out. "Cost" is the difference.
 | `FocusRing` | Fixed 1.68 pt dots on every display (the SAMSUNG, 3008 pt wide, got 3.3 pt dots before), ring 3 to 4 dots (about 5 pt); two displays (built-in and 3008 × 1692), a window focused, nothing moving | shell 5.5% with, 5.3% before (+0.2%) | shell 623 MB with, 582 MB before (+≈40 MB: the wider display has about 1800 columns, not 900) | as the first row | 2026-11-29 |
 | `FocusRing` | Focus moved every second, so the dots are always in flight | ≈ 38% total (63% before halving the dots and capping repaints at 30 per second), ≈ 340 MB | | Only while the dots fly (about 1 s per move) | 2026-11-29 |
 | `FocusRing` | Backdrop sampling (`wallpaper-luma.sh`) | 0.6 s, once an hour and after a light/dark switch | | No | 2026-11-29 |
-| `TechnoRing` (experiment, `FocusRing` off) | A window focused, default mode, at rest (random blinks on) | within noise (4.2% with and without; 3.6 to 4.9% across runs) | ≈ +50 to +75 MB (79 to 82 MB without, 131 to 155 MB with): the full-screen surface | A blink timer at a random 0.4 to 2.4 s while a window is focused; a full-screen window per display (released when nothing is focused); a 220 ms grow (hatch fading out) then a 240 ms 1.2% bounce once cut out (hatch up to full, then back) and 180 ms hatch fade-in per focus change | 2026-12-05 |
+| `TechnoRing` (experiment, `FocusRing` off) | A window focused, default mode, at rest (random blinks on); the surfaces stacked under the focused window | within noise (4.1 to 4.8% with, 5.1% without) | ≈ +35 to +45 MB (88 MB without, 120 to 132 MB with): the full-screen surface | A blink timer at a random 0.4 to 2.4 s while a window is focused; a full-screen window per display (released when nothing is focused), restacked under the focused window on each focus change and app activation (one window-server lookup, no polling); a 220 ms grow (hatch fading out) then a 240 ms 1.2% bounce once cut out (hatch up to full, then back) and 180 ms hatch fade-in per focus change | 2026-12-17 |
 | `Planets` | Named mode on an empty desk, 3 planets (2 named apps and 1 numbered) | not separable from the shell's 4.4% (4.5% with 2 planets); the default mode, same windows, was 4.0% | ≈ 146 MB (178 MB in the default mode) | A 100 ms clock tick while the planets show | 2026-11-29 |
 | `Notifications` | Empty stack, default mode, nothing shown (click-through `PanelWindow` only) | within noise (5.1–6.7% with vs 6.4–8.6% without, over 2 × 30 s samples each) | within noise (≈ 540 MB with vs ≈ 600 MB without) | Nothing: no timers, no polling; one-shot `pgrep` + `cat` on startup for the started/updated banner | 2026-11-30 |
 | `Notifications` | Firing 1 banner/sec for 30 s, cards animating in and dismissing | ≈ 11% total (+4–5% over idle baseline, per-banner animation + ListModel churn) | ≈ 625 MB while active, drops back once the stack empties | Only while banners are on screen | 2026-11-30 |

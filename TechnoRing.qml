@@ -5,10 +5,12 @@ import Quickshell.Wayland
 // EXPERIMENT: a "techno" focus marker, standing in for FocusRing while it is
 // tried out. A + at each corner of the focused window; when focus moves they
 // grow out from the new window's centre to its corners, the quad between them
-// hatched. It grows over the windows; once landed the focused window is cut
-// out of the hatch, so it reads as lying under that window but over any
-// window it overlaps, and only then gives a small bounce. One surface per display, released while nothing
-// is focused. Nothing runs at rest: no timers, no polling of its own.
+// hatched. Each surface is kept directly below the focused window, at its
+// level, so the window and anything above it (Raycast, a floating panel) cover
+// it; it moves under the next window before the grow starts. Once landed the
+// window is cut out of the hatch too (for translucent windows), then a small
+// bounce. One surface per display, released while nothing is focused. Nothing
+// runs at rest: no timers, no polling of its own.
 Scope {
     id: root
 
@@ -43,6 +45,8 @@ Scope {
     // The focused window, in Qt's global coordinates.
     readonly property var seen: OmniWM.focusWindow
     property string shownId: ""
+    // The CGWindowID the surfaces sit under; set before the grow starts.
+    property int under: 0
     property rect target: Qt.rect(0, 0, 0, 0)
     property real grow: 1
     property real shown: 0
@@ -77,6 +81,7 @@ Scope {
         if (id === shownId)
             return; // same window moved or resized: the marks just follow
         shownId = id;
+        under = seen.number;
         intro.restart();
     }
     onSeenChanged: follow()
@@ -226,8 +231,10 @@ Scope {
 
             DeskWidget {
                 modelData: display.modelData
-                // Above every window; the cut-out puts it under the focused one.
+                // Directly under the focused window; above every window if
+                // its number is unknown.
                 deskLayer: WlrLayer.Top
+                belowWindow: root.under
                 top: 0
                 left: 0
                 right: 0

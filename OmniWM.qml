@@ -65,12 +65,24 @@ Singleton {
     // The same in Qt's coordinates, to place beside a screen's x, y.
     readonly property var focusWindow: focusRaw ? ({
             id: focusRaw.id,
+            number: windowNumber(focusRaw.id),
             desk: focusRaw.desk,
             x: focusRaw.x,
             y: cocoaTop - (focusRaw.y + focusRaw.height),
             width: focusRaw.width,
             height: focusRaw.height
         }) : null
+
+    // The CGWindowID in an OmniWM window id ("ow_" and, base64url, "uuid:pid:number"), or 0.
+    function windowNumber(id: string): int {
+        if (!id.startsWith("ow_"))
+            return 0;
+        let b = id.slice(3).replace(/-/g, "+").replace(/_/g, "/");
+        while (b.length % 4)
+            b += "=";
+        const n = parseInt(Qt.atob(b).split(":").pop());
+        return isNaN(n) ? 0 : n;
+    }
 
     function displayOf(screen): var {
         if (!screen)
