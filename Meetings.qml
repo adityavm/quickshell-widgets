@@ -39,6 +39,10 @@ Item {
     readonly property bool errored: MeetingsBackend.outlookError !== ""
     readonly property bool absent: MeetingsBackend.outlookAbsent
 
+    // The label shows a health glyph ("cal?", "?") only when there's no live
+    // data to show; a count shown while stale keeps the pixel font.
+    readonly property bool glyph: !inMeeting && count <= 0 && (errored || stale)
+
     // Next time as "10:30am" when the next meeting is within the hour and we
     // aren't already in one.
     readonly property string nextTime: !inMeeting && minsToNext >= 0 && minsToNext <= 60 ? Qt.formatTime(new Date(nextStart), "h:mmap").toLowerCase().replace(" ", "") : ""
@@ -80,7 +84,7 @@ Item {
         PixelIcon {
             id: icon
             Layout.alignment: Qt.AlignVCenter
-            Layout.topMargin: 1
+            Layout.topMargin: 2
             bitmap: [
                 ".X.X.",
                 "XXXXX",
@@ -96,10 +100,10 @@ Item {
             id: label
             Layout.alignment: Qt.AlignVCenter
             // Pixel Operator's figures sit high; the same nudge as Agents' counts.
-            Layout.topMargin: root.errored || root.stale ? 0 : 2
+            Layout.topMargin: root.glyph ? 0 : 2
             renderType: Text.NativeRendering
-            font.family: root.errored || root.stale ? root.font : root.numberFont
-            font.pixelSize: root.errored || root.stale ? root.fontSize : root.numberSize
+            font.family: root.glyph ? root.font : root.numberFont
+            font.pixelSize: root.glyph ? root.fontSize : root.numberSize
             font.features: { "tnum": 1 }
             // Prefer live data (minutes left, upcoming count) over Outlook
             // health glyphs when iCal is filling the gap.
