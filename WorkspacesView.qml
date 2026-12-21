@@ -20,6 +20,15 @@ Item {
     property color mutedColor: "gray"
     property color underlineColor: "red"
 
+    // Lights the selected workspace up: its number (and dots) on a pill in
+    // `litColor`, drawn in `litTextColor`, in place of the underline. For
+    // moveworkspace mode, to show which workspace is about to move.
+    property bool lit: false
+    property color litColor: "white"
+    property color litTextColor: "black"
+    property real litPadX: 4
+    property real litPadY: 1
+
     property string fontFamily: Theme.serif
     property int fontSize: 16
     property real spacing: 12
@@ -64,6 +73,24 @@ Item {
     // The numbers only; the underline is drawn below, out of the layout.
     implicitHeight: row.implicitHeight
 
+    Rectangle {
+        id: pill
+        visible: opacity > 0
+        opacity: view.lit && view.selectedItem !== null ? 1 : 0
+        x: view.selectedItem ? view.selectedItem.x - view.litPadX : 0
+        y: (view.selectedItem ? view.selectedItem.y : 0) - view.litPadY
+        width: (view.selectedItem ? view.selectedItem.width : 0) + 2 * view.litPadX
+        height: row.implicitHeight + 2 * view.litPadY
+        radius: 3
+        color: view.litColor
+
+        Behavior on opacity {
+            NumberAnimation {
+                duration: 150
+            }
+        }
+    }
+
     Row {
         id: row
         spacing: view.spacing
@@ -78,7 +105,7 @@ Item {
                 required property var modelData
                 required property int index
                 readonly property bool isSelected: index === view.selectedIndex
-                readonly property color tint: isSelected ? view.selectedColor : view.mutedColor
+                readonly property color tint: isSelected ? (view.lit ? view.litTextColor : view.selectedColor) : view.mutedColor
                 readonly property int dotCount: Math.min(modelData.apps ?? 0, view.maxDots)
                 // For the underline, which goes under the number alone.
                 readonly property real numberWidth: number.width
@@ -150,7 +177,7 @@ Item {
 
     Item {
         id: mark
-        visible: view.selectedItem !== null
+        visible: view.selectedItem !== null && !view.lit
         x: view.selectedItem ? view.selectedItem.x : 0
         y: view.selectedItem ? view.selectedItem.y + view.selectedItem.numberBaseline + view.underlineGap : 0
         width: view.selectedItem ? view.selectedItem.numberWidth : 0

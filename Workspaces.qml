@@ -15,7 +15,9 @@ Item {
     property alias spacing: view.spacing
 
     visible: view.workspaces.length > 0
-    implicitWidth: view.implicitWidth
+    // Room either side for the lit pill, which reaches past the numbers;
+    // kept always so the stack doesn't shift on entering the mode.
+    implicitWidth: view.implicitWidth + 2 * view.litPadX
     implicitHeight: 28
 
     WorkspacesView {
@@ -24,6 +26,7 @@ Item {
         // (clockOffsetY), so in the same font the numbers sit on the time's
         // line. The view's height is the numbers' alone; the underline hangs
         // below.
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: 2
         workspaces: OmniWM.workspacesOn(root.screen)
@@ -32,6 +35,11 @@ Item {
         mutedColor: Theme.palette.muted
         underlineColor: Theme.palette.rose
         fontFamily: Theme.serif
+        // In moveworkspace mode, on the focused display: the workspace that
+        // a number will send to another display.
+        lit: DisplayNumbers.active && OmniWM.focusedDisplay !== "" && OmniWM.displayOf(root.screen)?.id === OmniWM.focusedDisplay
+        litColor: Theme.palette.rose
+        litTextColor: Theme.palette.bg
         onPicked: workspace => OmniWM.focus(workspace)
     }
 }

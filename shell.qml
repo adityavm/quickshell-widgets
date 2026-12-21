@@ -158,4 +158,9 @@ ShellRoot {
         selectedSize: 60
         otherSize: 36
     }
+
+    // In moveworkspace mode: each display's number, large, in its middle.
+    DisplayOverlay {
+        size: 60
+    }
 }

@@ -13,6 +13,7 @@ out the same way: against the screen's full frame, at desktop level, click-throu
 | `Battery` | A five-pip battery meter that glows while charging, its head pip red below 10%; hidden on a machine without a battery |
 | `Mode` | The [skhd](https://github.com/asmvik/skhd) mode's icon in a small tile left of the notch, in any mode but the default |
 | `WorkspaceOverlay` | In move mode, each display's workspaces in its middle: the active one large and bright, the rest small and muted, above every window and widget. Fades out on leaving the mode |
+| `DisplayOverlay` | In moveworkspace mode, each display's number (left to right, then top to bottom) in its middle, on the move overlay's reversed panel; the focused display's muted. The focused workspace lights up in rose in that display's `Workspaces`. Press a number to send the workspace there (see below) |
 | `Planets` | In named mode, on an empty desk: every app with windows open, as dithered planets (bigger with more windows) on slowly drifting dotted orbits. Key and window count beside each; hover outlines one in a dithered rose ring, click switches to it. Apps with no key of their own get a temporary number, 1 to 9, to press (see below) |
 | `LockScreen` | While the Mac is locked, below the lock screen's clock, on the primary display only (the one with the menu bar and the clock): two small dark circles side by side, each with a pixel icon on its outline at the top-left and a large figure in the middle. One is the agents, a count per group in the group's colour as in the menu bar. The other is the minutes to the next meeting, or left in this one (rose when it's soon or now), and a muted 0 when no meetings are left. Dark with light figures in both appearances, with no names or subjects. Notifications hide while locked and show after unlocking. `preview: true` shows it unlocked, for layout; `topFraction` moves it |
 | `WindowBadges` | In named mode: a number, 1 to 9, in a small badge (in the other appearance's colours: dark in light mode, light in dark) straddling the top edge at the top right of every window showing on any display (at the top left when the window runs off the right of every display, as a Niri column scrolled past the edge does) (displays left to right, then windows left to right, top to bottom). Press the number to focus that window |
@@ -194,6 +195,23 @@ named < 1 : ~/.config/quickshell/desk/named-number.sh 1
 named < 9 : ~/.config/quickshell/desk/named-number.sh 9
 ```
 
+### Moving a workspace to a display
+
+In moveworkspace mode (skhd: hyper - w) every display gets a number, 1 to 9,
+left to right then top to bottom (`DisplayNumbers.qml`, drawn by
+`DisplayOverlay`). OmniWM only moves a workspace to an adjacent monitor, so
+each number is written to `~/.cache/quickshell-display-numbers` with the
+focused workspace and the steps (`left`, `right`, `up`, `down`) from the
+focused display to it. skhd runs `move-workspace-number.sh` for the digit,
+which runs `omniwmctl workspace move-to-monitor <workspace> <step> --force` for
+each step (posting an error notification if one fails), then leaves the mode:
+
+```
+moveworkspace < 1 : ~/.config/quickshell/desk/move-workspace-number.sh 1
+…
+moveworkspace < 9 : ~/.config/quickshell/desk/move-workspace-number.sh 9
+```
+
 ## Shaders
 
 The dithered numeral (`Dither.frag`), the sand (`Sand.frag`) and the
@@ -228,6 +246,7 @@ taken out. "Cost" is the difference.
 | `Notifications` | Firing 1 banner/sec for 30 s, cards animating in and dismissing | ≈ 11% total (+4–5% over idle baseline, per-banner animation + ListModel churn) | ≈ 625 MB while active, drops back once the stack empties | Only while banners are on screen | 2026-11-30 |
 | `WindowBadges` | 3 displays, 3 windows showing; with vs without, default mode and named mode | default: none (nothing runs outside named mode); named: within noise (5.3% with, 4.5% without) | named: ≈ +155 MB (329 MB with, 174 MB without): a full-screen surface per display with a badge; none in the default mode | Nothing outside named mode. In it: one `omniwmctl query windows` on entering, and a few more (150 ms apart, at most 7) after each window, focus or workspace change | 2026-12-09 |
 | `Workspaces`, `DateTime`, `Battery`, `Mode`, `WorkspaceOverlay`, `EmptyDesk` | | not measured yet | | | |
+| `DisplayOverlay` (+ `DisplayNumbers`, the lit `Workspaces` number) | 2 displays; default mode with vs without, and in moveworkspace mode | within noise (default 8.4% with, 6.3% without; 5.8% in the mode) | within noise (188 MB with, 189 MB without; 193 MB in the mode) | Nothing: no timers or polling, windows hidden outside the mode. In it: the cache file is rewritten when focus or the displays change | 2026-12-30 |
 | `Bluetooth` | Default mode, Corne keyboard and AirPods both connected, no animation | within noise (6.1% with vs 5.9% without) | within noise (540 MB with vs 542 MB without) | A 15 s poll of `system_profiler SPBluetoothDataType -json` (~200 ms per run) | 2026-12-01 |
 | `Agents` | Default mode, 2 Rex sessions, 2 pi agents (one working through the measurement, one idle) | within noise (6.5–6.8% without, 6.8% with) | within noise in the shell (194 MB both); the `rex events` streams are ≈ 37 MB RSS each, 110 MB for 3 | Nothing in the shell: no timers or polling. One `rex events` stream for the server and one per Rex session, each blocked until Rex sends an event; a snapshot of every pane when a stream starts | 2026-12-05 |
 | `LockScreen` | Locked, the circles showing (1 agent working, no meetings left), vs taken out of `shell.qml` | within noise (0.3–0.6% with, 0.3–0.4% without) | within noise (143–145 MB with, 141 MB without) | Nothing: no window while unlocked, and nothing of its own while locked (no timers, polling or animation). It reads `AgentState` and `MeetingsBackend`, whose 1-minute tick and polls run anyway for the menu-bar widgets | 2026-12-08 |

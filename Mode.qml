@@ -13,7 +13,7 @@ Scope {
 
     // Modes with an icon (see ModeBadge). Any other mode shows nothing, as in
     // the original.
-    readonly property var shown: ["move", "named", "raycast", "resize", "layout", "display"]
+    readonly property var shown: ["move", "named", "raycast", "resize", "layout", "display", "moveworkspace"]
     readonly property string mode: shown.indexOf(SkhdMode.name) >= 0 ? SkhdMode.name : ""
 
     // Pinned to the top-left and vertically centred on the menu-bar strip
