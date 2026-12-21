@@ -60,12 +60,11 @@ DeskWidget {
         const key = modelData ? `${modelData.x},${modelData.y},${modelData.width},${modelData.height}` : "";
         return (OmniWM.outerGaps[key] ?? {}).top ?? 0;
     }
-    // The stack fills the menu-bar strip itself; height comes from
-    // DeskWidget.menuBarHeight so a hidden menu bar still gets a fallback.
-    // The focus ring sits below the strip inside OmniWM's outer gap, which
+    // Fixed 32pt band at the top of the screen, independent of the menu-bar
+    // inset. The focus ring sits below the strip inside OmniWM's outer gap, which
     // has to be at least `focusBorder` points for the ring to clear the
     // strip (OmniWM's default 28pt is comfortably above the ~5pt border).
-    readonly property real bandHeight: menuBarHeight
+    readonly property real bandHeight: 32
 
     interactive: clickable
     // Always above the desktop level, so the named-mode backdrop (Planets) lies under it.
