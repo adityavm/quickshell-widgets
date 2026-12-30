@@ -211,6 +211,21 @@ for each step, then leaves the mode. The binding is inline in `~/.skhdrc`, not a
 script, so it survives any device-level allowlisting that blocks `omniwmctl`
 launched from a script.
 
+### Asking OmniWM from elsewhere
+
+Device-level allowlisting can also stop `omniwmctl` started by other
+programs, such as pi's `qs-notify` extension
+(`~/.pi/agent/extensions/qs-notify.ts`), while letting the shell run it. So
+`OmniWM.qml` runs window queries for them:
+
+```sh
+qs -c desk ipc call omniwm windows focused|window:<id>|bundle:<bundle id> /abs/out.json
+```
+
+runs `omniwmctl query windows … --fields id,pid,app,title --format json` and
+writes its output to the file in one go; the caller waits for the file to
+appear and deletes it. An unknown selector writes nothing.
+
 ## Shaders
 
 The dithered numeral (`Dither.frag`), the sand (`Sand.frag`) and the

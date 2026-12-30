@@ -373,6 +373,46 @@ Singleton {
         onExited: restart.start()
     }
 
+    // `omniwmctl query windows` for processes that device-level allowlisting
+    // stops running it (pi's qs-notify extension) but lets the shell. The
+    // JSON goes to `out`, written whole (empty if the query failed); the
+    // caller waits for it.
+    //   qs -c desk ipc call omniwm windows focused|window:<id>|bundle:<id> <out>
+    IpcHandler {
+        target: "omniwm"
+        function windows(selector: string, out: string): void {
+            const [kind, value] = [selector.split(":")[0], selector.slice(selector.indexOf(":") + 1)];
+            const args = kind === "focused" ? ["--focused"] : kind === "window" && value ? ["--window", value] : kind === "bundle" && value ? ["--bundle-id", value] : null;
+            if (!args || !out.startsWith("/"))
+                return;
+            windowQuery.createObject(root, {
+                command: [root.omniwmctl, "query", "windows", ...args, "--fields", "id,pid,app,title", "--format", "json"],
+                out
+            });
+        }
+    }
+
+    Component {
+        id: windowQuery
+        Process {
+            id: job
+            property string out
+            running: true
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    result.setText(text);
+                    Qt.callLater(job.destroy);
+                }
+            }
+            property FileView result: FileView {
+                path: job.out
+                preload: false
+                atomicWrites: true
+                blockWrites: true
+            }
+        }
+    }
+
     Timer {
         id: restart
         interval: 2000
