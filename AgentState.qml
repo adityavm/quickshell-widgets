@@ -5,7 +5,7 @@ import Quickshell.Io
 
 // The coding agents (pi, claude) running in Rex terminals, and what each is
 // doing. Agents report their state to Rex (OSC 7501, Program Status) and Rex
-// announces changes on each session's event stream; agents-watch.sh follows
+// announces changes on each session's event stream; this follows
 // the server's stream for sessions and one stream per session for its panes.
 // Pushed on change, nothing polled.
 //
@@ -132,30 +132,96 @@ Singleton {
             records = next;
     }
 
-    // A line from the server's stream: the starting list, then Rex's events.
+    // Rex's CLI, run directly: device-level allowlisting can stop it when a
+    // script starts it.
+    readonly property string rex: Quickshell.env("HOME") + "/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex"
+    // quickshell points XDG_RUNTIME_DIR at its own directory, where Rex would
+    // then look for its socket; without it Rex finds its usual one.
+    readonly property var rexEnv: ({
+            XDG_RUNTIME_DIR: null
+        })
+
+    // Runs `rex --autostart=false <args>` (never starting a server just to
+    // watch it) and calls done with its output parsed, or null if it failed.
+    function call(args, done): void {
+        rexCall.createObject(root, {
+            command: [rex, "--autostart=false", ...args],
+            done
+        });
+    }
+
+    Component {
+        id: rexCall
+        Process {
+            id: job
+            property var done
+            running: true
+            environment: root.rexEnv
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    let out = null;
+                    try {
+                        out = JSON.parse(text);
+                    } catch (e) {}
+                    // done may touch a stream that has since gone.
+                    try {
+                        job.done(out);
+                    } catch (e) {}
+                    Qt.callLater(job.destroy);
+                }
+            }
+        }
+    }
+
+    // A line from the server's stream: sessions coming and going.
     function handleServer(line): void {
-        if (!line.includes('"session'))
+        if (!line.includes('"session_'))
             return;
         const m = JSON.parse(line);
-        if (m.k === "session")
-            addSession(m.s);
-        else if (m.type === "session_created")
+        if (m.type === "session_created")
             addSession(m.payload?.session?.session_id ?? m.payload?.session_id);
         else if (m.type === "session_destroyed")
             dropSession(m.payload?.session_id);
     }
 
-    // A line from one session's stream: its snapshot, then Rex's events. Most
-    // of what a session sends (titles, cwd, output) is skipped unparsed.
+    // A session's panes as they are now: each terminal block's status record
+    // and foreground process. Calls done once all have answered.
+    function snapshot(session, done): void {
+        call(["api", "call", "-s", session, "session.list_blocks"], out => {
+            const blocks = (out?.blocks ?? []).filter(b => b.creator_name === "com.superlogical.terminal").map(b => b.block_id);
+            let pending = blocks.length * 2;
+            if (!pending)
+                return done();
+            const answered = () => {
+                if (--pending === 0)
+                    done();
+            };
+            for (const b of blocks) {
+                const method = name => ["api", "call", "-s", session, "block.method", JSON.stringify({
+                        block_id: b,
+                        method: name
+                    })];
+                call(method("program_status"), st => {
+                    const r = (st?.records ?? []).find(r => (r.id ?? "") === "");
+                    if (r)
+                        setRecord(b, { session, state: r.state, app: r.effective_app ?? r.app ?? "", owner: r.owner?.pid ?? 0 });
+                    answered();
+                });
+                call(method("process"), pr => {
+                    if (pr)
+                        setForeground(b, pr.foreground?.pid ?? 0);
+                    answered();
+                });
+            }
+        });
+    }
+
+    // A line from one session's stream. Most of what a session sends
+    // (titles, cwd, output) is skipped unparsed.
     function handleSession(session, line): void {
-        if (!/"k":|program_status_|process_changed|block_closed/.test(line))
+        if (!/program_status_|process_changed|block_closed/.test(line))
             return;
         const m = JSON.parse(line);
-        if (m.k === "status")
-            return setRecord(m.b, { session, state: m.state, app: m.app, owner: m.owner });
-        if (m.k === "fg")
-            return setForeground(m.b, m.pid);
-
         const e = m.payload?.event;
         if (e?.type === "block_closed") {
             records = without(records, e.payload?.block_id);
@@ -179,10 +245,27 @@ Singleton {
         }
     }
 
+    // Starting up: clear streams a SIGKILLed (or crashed) shell could not
+    // stop, which live on under launchd until their next write fails (they
+    // are the only `rex --autostart=false events` there), then list the
+    // sessions and follow the server's stream.
+    Process {
+        id: cleanup
+        running: true
+        command: ["/usr/bin/pkill", "-P", "1", "-f", "--", "--autostart=false events"]
+        onExited: root.call(["api", "call", "session.list"], out => {
+            if (!out)
+                return retry.start();
+            for (const s of out.sessions ?? [])
+                root.addSession(s.session_id);
+            server.running = true;
+        })
+    }
+
     Process {
         id: server
-        running: true
-        command: [Quickshell.shellPath("agents-watch.sh")]
+        command: [root.rex, "--autostart=false", "events", "--json"]
+        environment: root.rexEnv
         stdout: SplitParser {
             onRead: line => {
                 try {
@@ -191,7 +274,7 @@ Singleton {
             }
         }
         // The Rex server stopped or restarted (or is not up yet): forget what
-        // it said and try again shortly; each run starts with a snapshot.
+        // it said and try again shortly, from a fresh snapshot.
         onExited: {
             root.sessions = [];
             root.records = {};
@@ -203,19 +286,20 @@ Singleton {
     Timer {
         id: retry
         interval: 10000
-        onTriggered: server.running = true
+        onTriggered: cleanup.running = true
     }
 
-    // One stream per session; a session that goes away takes its stream
-    // (the process is the `rex events` itself) with it.
+    // One stream per session, started once its snapshot is in; a session
+    // that goes away takes its stream with it.
     Variants {
         model: root.sessions
 
         Process {
             id: stream
             required property string modelData
-            running: true
-            command: [Quickshell.shellPath("agents-watch.sh"), modelData]
+            command: [root.rex, "--autostart=false", "events", "-s", modelData, "--json"]
+            environment: root.rexEnv
+            Component.onCompleted: root.snapshot(modelData, () => stream.running = true)
             stdout: SplitParser {
                 onRead: line => {
                     try {
