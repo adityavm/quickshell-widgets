@@ -65,7 +65,8 @@ Singleton {
         if (!active)
             return "";
         const from = OmniWM.focusedScreen();
-        const workspace = OmniWM.focused?.rawName ?? "";
+        // The id (a UUID): `workspace move-to-monitor` gives not_found for a name.
+        const workspace = OmniWM.focused?.id ?? "";
         if (!from || !workspace)
             return "";
         let out = "";
