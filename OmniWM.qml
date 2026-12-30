@@ -29,7 +29,7 @@ Singleton {
     // Id of the display with keyboard focus (the focused workspace's), or ""
     // until OmniWM has said.
     property string focusedDisplay: ""
-    // The displays, each {id, name, x, y, width, height} in Qt's coordinates
+    // The displays, each {id, name, uuid, x, y, width, height} in Qt's coordinates
     // (top left of the primary display, y down) to compare with a screen's.
     property var displays: []
     // Keyed by screen geometry ("x,y,w,h", matching Screens.key): how far the
@@ -297,6 +297,7 @@ Singleton {
                 const nextDisplays = list.map(d => ({
                             id: d.id,
                             name: d.name,
+                            uuid: d.uuid ?? "",
                             x: d.frame.x,
                             y: top - (d.frame.y + d.frame.height),
                             width: d.frame.width,

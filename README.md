@@ -201,16 +201,15 @@ In moveworkspace mode (skhd: hyper - w) every display gets a number, 1 to 9,
 left to right then top to bottom (`DisplayNumbers.qml`, drawn by
 `DisplayOverlay`). OmniWM only moves a workspace to an adjacent monitor, so
 each number is written to `~/.cache/quickshell-display-numbers` with the
-focused workspace and the steps (`left`, `right`, `up`, `down`) from the
-focused display to it. skhd runs `move-workspace-number.sh` for the digit,
-which runs `omniwmctl workspace move-to-monitor <workspace> <step> --force` for
-each step (posting an error notification if one fails), then leaves the mode:
-
-```
-moveworkspace < 1 : ~/.config/quickshell/desk/move-workspace-number.sh 1
-…
-moveworkspace < 9 : ~/.config/quickshell/desk/move-workspace-number.sh 9
-```
+focused workspace's name and the steps (`left`, `right`, `up`, `down`) from the
+focused display to it: on OmniWM's custom routing grid (`[routing]` in
+`~/.config/omniwm/settings.toml`) when one matches the connected displays,
+since OmniWM finds neighbours there rather than on macOS's layout; else on the
+displays' frames. Each digit's skhd binding reads
+its line and runs `omniwmctl workspace move-to-monitor <workspace> <step> --force`
+for each step, then leaves the mode. The binding is inline in `~/.skhdrc`, not a
+script, so it survives any device-level allowlisting that blocks `omniwmctl`
+launched from a script.
 
 ## Shaders
 
