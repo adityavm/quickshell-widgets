@@ -21,7 +21,9 @@ import Quickshell.Io
 // takes you there: `window` is an OmniWM window id (`ow_…`, as in
 // `omniwmctl query windows`) to focus, workspace and display included;
 // `command` is an argv array run after that, for what OmniWM cannot reach
-// (a tab or pane inside the app).
+// (a tab or pane inside the app), or a list of them run one after another,
+// each started directly (no shell between, which device-level allowlisting
+// may refuse); `env` is set for them, XDG_RUNTIME_DIR left unset.
 Singleton {
     id: root
 
@@ -101,8 +103,9 @@ Singleton {
             error: !!o.error,
             sticky: !!o.sticky,
             window: typeof o.window === "string" ? o.window : "",
-            // A ListModel cannot hold an array; kept as its JSON.
-            command: Array.isArray(o.command) && o.command.length > 0 ? JSON.stringify(o.command.map(String)) : ""
+            // A ListModel cannot hold an array; kept as JSON: a list of
+            // argv arrays and the env for them.
+            command: root.commands(o)
         });
         // Over the cap, drop the oldest card that would time out anyway;
         // sticky ones go only when nothing else is left to drop.
@@ -115,15 +118,45 @@ Singleton {
         root.sent(t, b);
     }
 
-    // Go where a card came from: its window, then its command.
+    function commands(o): string {
+        const c = Array.isArray(o.command) ? o.command : [];
+        const list = (c.length && Array.isArray(c[0]) ? c : [c]).filter(a => Array.isArray(a) && a.length).map(a => a.map(String));
+        if (!list.length)
+            return "";
+        const env = { XDG_RUNTIME_DIR: null };
+        for (const k in (o.env ?? {}))
+            env[k] = String(o.env[k]);
+        return JSON.stringify({ list, env });
+    }
+
+    // Go where a card came from: its window, then its commands.
     function activate(window, command) {
         if (window)
             OmniWM.focusById(window);
-        if (command) {
-            try {
-                Quickshell.execDetached(JSON.parse(command));
-            } catch (e) {
-                console.warn("Notify: bad command:", command);
+        if (!command)
+            return;
+        try {
+            const c = JSON.parse(command);
+            runFrom(c.list, c.env, 0);
+        } catch (e) {
+            console.warn("Notify: bad command:", command);
+        }
+    }
+
+    function runFrom(list, env, i) {
+        if (i < list.length)
+            step.createObject(root, { command: list[i], environment: env, next: () => runFrom(list, env, i + 1) });
+    }
+
+    Component {
+        id: step
+        Process {
+            id: job
+            property var next
+            running: true
+            onExited: {
+                job.next();
+                Qt.callLater(job.destroy);
             }
         }
     }

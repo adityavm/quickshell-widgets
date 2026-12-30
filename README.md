@@ -213,20 +213,15 @@ for each step, then leaves the mode. The binding is inline in `~/.skhdrc`, not a
 script, so it survives any device-level allowlisting that blocks `omniwmctl`
 launched from a script.
 
-### Asking OmniWM from elsewhere
+### Notification commands
 
-Device-level allowlisting can also stop `omniwmctl` started by other
-programs, such as pi's `qs-notify` extension
-(`~/.pi/agent/extensions/qs-notify.ts`), while letting the shell run it. So
-`OmniWM.qml` runs window queries for them:
-
-```sh
-qs -c desk ipc call omniwm windows focused|window:<id>|bundle:<bundle id> /abs/out.json
-```
-
-runs `omniwmctl query windows … --fields id,pid,app,title --format json` and
-writes its output to the file in one go; the caller waits for the file to
-appear and deletes it. An unknown selector writes nothing.
+A notification's `command` (`Notify.qml`) can be one argv array or a list of
+them, run one after another, each started directly with no shell between, so
+that device-level allowlisting that refuses a CLI started from a script lets
+them run; `env` is set for them. pi's `qs-notify` extension
+(`~/.pi/agent/extensions/qs-notify.ts`) sends Rex's own CLI that way to bring
+you back to its pane, and asks OmniWM and Rex what is on screen over their
+sockets rather than through their CLIs.
 
 ## Shaders
 
